@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 1,
+  "product": {
+    "name": "Workspace Starter",
+    "slug": "workspace-starter",
+    "description": "Example multi-user SaaS workspace"
+  },
+  "template": {
+    "id": "web-saas",
+    "version": "0.1.0"
+  },
+  "platforms": ["web"],
+  "modules": ["authentication", "organizations", "roles", "settings", "audit"],
+  "authorization": {
+    "roles": ["owner", "admin", "member", "viewer"],
+    "permissions": ["workspace.read", "workspace.update", "members.read", "members.invite", "audit.read"]
+  },
+  "branding": {
+    "name": "Workspace Starter",
+    "theme": "light",
+    "primaryColor": "blue"
+  },
+  "database": {
+    "provider": "postgresql"
+  },
+  "deployment": {
+    "target": "vercel"
+  }
+}
