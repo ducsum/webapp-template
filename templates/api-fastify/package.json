@@ -6,8 +6,8 @@
   "engines": { "node": ">=22.0.0" },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "start": "node dist/server.js",
-    "build": "tsc -p tsconfig.build.json",
+    "start": "tsx src/server.ts",
+    "build": "pnpm typecheck",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
