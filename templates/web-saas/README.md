@@ -1,6 +1,6 @@
 # web-saas
 
-Status: **initial runnable UI shell implemented; runtime validation and persistence vertical slice pending**.
+Status: **initial runnable UI shell implemented; GitHub Actions install, lint, typecheck and production build passed; persistence vertical slice pending**.
 
 ## Purpose
 
