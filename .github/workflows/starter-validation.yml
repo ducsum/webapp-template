@@ -5,6 +5,7 @@ on:
     paths:
       - "templates/web-saas/**"
       - "templates/expo-mobile/**"
+      - "templates/api-fastify/**"
       - "packages/**"
       - "package.json"
       - "pnpm-workspace.yaml"
@@ -17,6 +18,11 @@ on:
     paths:
       - "templates/web-saas/**"
       - "templates/expo-mobile/**"
+      - "templates/api-fastify/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
       - ".github/workflows/starter-validation.yml"
 
 permissions:
@@ -74,3 +80,37 @@ jobs:
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm typecheck:shared
       - run: pnpm test:shared
+
+  api:
+    name: Validate Fastify API and PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: webapp_template
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d webapp_template"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/webapp_template
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter @template/api-fastify db:migrate
+      - run: pnpm --filter @template/api-fastify typecheck
+      - run: pnpm --filter @template/api-fastify test
+      - run: pnpm --filter @template/api-fastify build
