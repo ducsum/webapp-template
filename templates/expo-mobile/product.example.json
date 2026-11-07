@@ -1,0 +1,39 @@
+{
+  "manifestVersion": 2,
+  "product": {
+    "name": "Field Companion",
+    "slug": "field-companion",
+    "description": "Native mobile companion app"
+  },
+  "profile": "mobile",
+  "platforms": {
+    "web": {
+      "enabled": false
+    },
+    "mobile": {
+      "enabled": true,
+      "framework": "expo",
+      "targets": ["ios", "android"]
+    }
+  },
+  "template": {
+    "id": "expo-mobile",
+    "version": "0.1.0"
+  },
+  "modules": [],
+  "backend": {
+    "mode": "api-service",
+    "framework": "fastify"
+  },
+  "database": {
+    "provider": "postgresql",
+    "orm": "drizzle"
+  },
+  "deployment": {
+    "visibility": "public",
+    "target": "cloud",
+    "api": "cloud-app",
+    "database": "managed-postgresql",
+    "mobile": "eas"
+  }
+}
