@@ -1,0 +1,34 @@
+{
+  "name": "@template/api-fastify",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@fastify/cors": "11.1.0",
+    "@template/contracts": "workspace:*",
+    "@template/domain": "workspace:*",
+    "dotenv": "17.2.3",
+    "drizzle-orm": "0.44.7",
+    "fastify": "5.6.2",
+    "postgres": "3.4.7",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.3",
+    "drizzle-kit": "0.31.5",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}
