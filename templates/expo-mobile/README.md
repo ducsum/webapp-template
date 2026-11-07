@@ -1,6 +1,6 @@
 # expo-mobile
 
-Status: **initial native navigation and screen shell implemented; device validation and shared API contract pending**.
+Status: **initial native navigation and screen shell implemented; GitHub Actions install, typecheck and Android export passed; device validation and shared API contract pending**.
 
 ## Purpose
 
