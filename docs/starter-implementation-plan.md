@@ -8,7 +8,7 @@ This document turns Architecture v2 into executable starter acceptance criteria.
 |---|---|---|
 | Web starter shell | Initial implementation; CI passed | Next.js App Router, responsive dashboard shell, strict TS, Tailwind; GitHub Actions passed install, lint, typecheck and production build. Still needs committed lockfile, persistence, auth/API and E2E vertical slice |
 | Expo starter shell | Initial implementation; CI passed | Expo Router tabs and three native screens; GitHub Actions passed install, TypeScript check and Android JS export. Still needs committed lockfile, physical-device/iOS smoke tests and shared API integration |
-| Shared contract proof | Not started | Build shared schemas/domain/API client and consume them from both apps |
+| Shared package foundation | Implemented; CI pending | Added contracts, pure Task domain rules, injectable API client, semantic tokens and domain unit tests. Not yet wired into the app screens or a live API |
 | Universal reference product | Not started | Prove one domain feature end-to-end across Web, API and Expo |
 
 ## Slice 1 — Web starter (`templates/web-saas`)
@@ -85,3 +85,16 @@ A universal product is not complete until both clients call the same API contrac
 3. Extract shared contracts and prove both clients consume them.
 4. Build one universal reference product.
 5. Only then expand modules or build the scaffolder.
+
+
+## Slice 4 — Shared package foundation (in progress)
+
+Implemented in `packages/`:
+- `contracts`: Zod Task request/response schemas and inferred types.
+- `domain`: platform-neutral task status transitions and sorting rules.
+- `api-client`: injectable fetch/token adapter and runtime response validation.
+- `design-tokens`: semantic tokens with no UI framework dependency.
+
+The root pnpm workspace now includes `packages/*` and `templates/*`. A dedicated CI job typechecks shared packages and runs domain unit tests.
+
+**Still required before this becomes an end-to-end feature:** add the Fastify API service, PostgreSQL/Drizzle persistence and migrations; connect Next.js and Expo screens to the same API client; add API integration and client tests; generate and commit the workspace lockfile; verify Expo on physical Android/iOS devices.
