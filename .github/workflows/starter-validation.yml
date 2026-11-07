@@ -33,8 +33,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-          cache-dependency-path: templates/web-saas/pnpm-lock.yaml
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
@@ -54,8 +52,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-          cache-dependency-path: templates/expo-mobile/pnpm-lock.yaml
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm exec expo export --platform android
