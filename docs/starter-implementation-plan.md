@@ -6,8 +6,8 @@ This document turns Architecture v2 into executable starter acceptance criteria.
 
 | Slice | Status | Evidence / remaining work |
 |---|---|---|
-| Web starter shell | Initial implementation committed on feature branch | Next.js App Router, responsive dashboard shell, strict TS and Tailwind; still needs install/build/test validation, lockfile, persistence and auth/API vertical slice |
-| Expo starter shell | Initial implementation committed on feature branch | Expo Router tabs and three native screens; still needs install/typecheck and Android/iOS device smoke tests, lockfile and shared API integration |
+| Web starter shell | Initial implementation; CI passed | Next.js App Router, responsive dashboard shell, strict TS, Tailwind; GitHub Actions passed install, lint, typecheck and production build. Still needs committed lockfile, persistence, auth/API and E2E vertical slice |
+| Expo starter shell | Initial implementation; CI passed | Expo Router tabs and three native screens; GitHub Actions passed install, TypeScript check and Android JS export. Still needs committed lockfile, physical-device/iOS smoke tests and shared API integration |
 | Shared contract proof | Not started | Build shared schemas/domain/API client and consume them from both apps |
 | Universal reference product | Not started | Prove one domain feature end-to-end across Web, API and Expo |
 
