@@ -25,7 +25,8 @@ The three repositories communicate through versioned, documented artifacts and A
 - Allow multiple agents to work concurrently with isolated workspaces and least-privilege permissions.
 - Ensure test execution and verdicts are independent from the coding agent.
 - Make runs reproducible and traceable to prompt/specification, template version, source commit, agent/model profile, test suite and environment.
-- Support multiple model providers, including hosted APIs and local Ollama models, through adapters.
+- Initial model provider: Google Gemini API for the first three months; provider adapter keeps the option to add other hosted providers and Ollama later.
+- Run Agent Factory, Harness and product web applications locally on Proxmox using Docker; use GitHub for source control and remote agent work/PR flow.
 - Keep a human approval gate for architecture changes, sensitive permissions and production releases.
 
 ### Non-goals for v1
@@ -78,6 +79,7 @@ The three repositories communicate through versioned, documented artifacts and A
                                        +------------------------+
 
      GitHub provides source control, branches, PRs, commits and CI events.
+     Proxmox hosts Docker workloads for factory, harness and product apps.
      PostgreSQL stores orchestration state and run metadata.
      Object storage stores larger artifacts, screenshots and test evidence.
 ```
@@ -278,14 +280,15 @@ Technology is selected for readability, ecosystem maturity, typed contracts and 
 - Python + FastAPI for orchestration/control-plane APIs.
 - PostgreSQL for durable task, run, approval and audit state.
 - Redis/queue only when concurrent dispatch and backpressure require it.
-- Provider adapter interface for hosted models and Ollama.
-- Docker/container runtime for isolated agent workers.
-- GitHub API for repositories, branches, commits and PRs.
+- Gemini API is the initial model provider for the first three months; isolate it behind a provider adapter.
+- Agent execution is primarily API/tool orchestration, not local model inference. The local host does not need a GPU for Gemini calls.
+- Docker/container runtime for isolated agent workers and test jobs.
+- GitHub API for repositories, branches, commits and PRs. Agents push changes to a task branch/PR; the local Proxmox environment pulls a selected commit for deployment or local verification.
 - Dashboard: Next.js, after core APIs and state model stabilize.
 
 ### Agent Harness
 - Python control service or worker interface, with a small stable CLI/API.
-- Docker for ephemeral environments.
+- Docker for ephemeral environments; run only a small number of test jobs concurrently on the initial host.
 - Playwright for web browser automation.
 - Vitest and project-native test commands for product suites.
 - PostgreSQL test instances per run.
@@ -317,7 +320,37 @@ Set per-task and per-product budgets, timeouts and maximum retry counts. Do not 
 - Compatibility is demonstrated with generated fixture products and regression tests.
 - Upgrades are explicit PRs with migration notes and test evidence.
 
-## 14. MVP scope and implementation order
+## 14. Deployment topology and initial hardware profile
+
+### 14.1 Local Proxmox deployment
+
+The initial operating model is local-first:
+- Proxmox is the virtualization and container host.
+- Docker Compose runs Agent Factory services, Harness workers, PostgreSQL and generated web applications.
+- Each product runs in its own Compose project/network and has its own environment configuration and database/schema boundary.
+- A reverse proxy routes local/LAN hostnames to product containers. Public exposure, if ever required, is a separate security decision.
+- GitHub remains the canonical source repository. Agent changes are committed to branches/PRs; the operator reviews and pulls/rolls out an approved commit to Proxmox.
+- Do not mount the Proxmox host Docker socket into agent containers. Use a narrowly scoped worker/runtime interface for creating and destroying sandboxes.
+
+### 14.2 Initial machine: Core i5-12400, 16 GB RAM, RTX 3060 12 GB
+
+This machine is sufficient for a low-concurrency MVP when Gemini is called through its hosted API. Agent orchestration itself is not especially GPU-intensive: prompt construction, API calls, task state and GitHub operations mainly consume CPU, RAM and network. The RTX 3060 is not required for Gemini and can remain unused by the factory initially.
+
+The limiting resource is likely RAM, especially when Next.js builds, PostgreSQL, browser automation and multiple Docker test environments run together. Initial operating limits:
+- Start with one active Coder task and one Harness run at a time.
+- Avoid running multiple full browser test suites or Next.js production builds concurrently.
+- Keep PostgreSQL and factory services lightweight; add Redis only when measured queue/concurrency needs justify it.
+- Set container memory/CPU limits and reserve resources for Proxmox itself.
+- Monitor memory pressure, swap, CPU load, disk I/O and build/test duration before increasing concurrency.
+
+Recommended capacity path:
+- 16 GB RAM: MVP / one active build-test pipeline; close or stop unnecessary VMs.
+- 32 GB RAM: recommended practical upgrade for running factory, database, a product app and isolated tests more comfortably.
+- 64 GB RAM: preferable if several products, parallel agents and browser-test containers will run concurrently.
+
+The RTX 3060 can later be assigned to an Ollama VM/container for local model experiments, but local inference should be a separate workload decision. Do not make local LLM inference a dependency of the first Gemini-based MVP.
+
+## 15. MVP scope and implementation order
 
 ### Phase A — architecture and contracts
 - Approve this architecture and repository boundaries.
@@ -349,7 +382,7 @@ Set per-task and per-product budgets, timeouts and maximum retry counts. Do not 
 - Generate at least three distinct fixture products.
 - Validate regression and upgrade compatibility before expanding the catalog.
 
-## 15. Acceptance criteria for Architecture v1.0
+## 16. Acceptance criteria for Architecture v1.0
 
 This architecture is ready for implementation planning when the owner approves:
 - [ ] Three repository boundaries and responsibilities.
@@ -362,14 +395,26 @@ This architecture is ready for implementation planning when the owner approves:
 
 Architecture approval does not mean any runtime component has been implemented. Implementation readiness requires the contract schemas, security policy and MVP acceptance tests to be specified.
 
-## 16. Open decisions to resolve before production implementation
+## 17. Open decisions to resolve before production implementation
 
-1. Where will agent workers run: local Proxmox/Docker, cloud workers, or hybrid?
-2. Which model providers are enabled initially, and what are the per-task budgets?
-3. Which GitHub authentication model and organization/repository permissions will be used?
-4. Where will test evidence artifacts be stored and for how long?
-5. Which deployment platform is the first target?
-6. Which secrets manager will be used?
-7. Which human approval points are mandatory for the first pilot?
+1. Which Gemini model/API tier and per-task budget will be used during the first three months?
+2. Which GitHub authentication model and repository permissions will be used?
+3. Where will test evidence artifacts be stored and for how long?
+4. Which reverse proxy and local DNS strategy will be used on Proxmox?
+5. Which secrets manager or protected environment-file strategy will be used?
+6. Which human approval points are mandatory for the first pilot?
+7. What is the RAM upgrade plan if concurrency grows beyond one active pipeline?
 
 These decisions do not block drafting the contract schemas or building a local-only Harness proof of concept, but they must be settled before production credentials or unattended deployment are introduced.
+
+
+## 18. Owner-confirmed deployment decisions (2026-11-07)
+
+The following choices are confirmed for the initial implementation baseline:
+- **Application runtime:** local Proxmox host, with Docker-based deployment.
+- **Agent model:** Google Gemini for the first three months.
+- **Source workflow:** GitHub is the canonical source of code; agent changes are committed remotely to branches/PRs, then an approved commit is pulled to the local Proxmox environment.
+- **Initial hardware:** Intel Core i5-12400, 16 GB RAM and NVIDIA RTX 3060 12 GB OC.
+- **Initial concurrency:** one active coding/build/test pipeline until resource measurements show safe headroom.
+
+These decisions supersede the corresponding open questions above. They do not imply that GitHub itself hosts the agent runtime: the intended design is a local orchestration service calling Gemini APIs and using GitHub APIs for repository operations, unless a later decision explicitly chooses GitHub-hosted automation.
