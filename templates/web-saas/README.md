@@ -1,44 +1,64 @@
 # web-saas
 
-Status: **starter specification — implementation pending**.
+Status: **initial runnable UI shell implemented; runtime validation and persistence vertical slice pending**.
 
 ## Purpose
 
 The default browser-first foundation for SaaS products, portals and collaborative web applications.
 
-## Target stack
+## Stack
 
-Next.js App Router, React, TypeScript strict, Tailwind CSS, shadcn/ui-compatible web primitives, Zod, PostgreSQL, Drizzle ORM, Vitest and Playwright.
+Next.js 16.4.5, React 19.2.3, TypeScript strict, Tailwind CSS 4, Zod-ready feature boundaries, PostgreSQL/Drizzle planned for the persistence slice.
 
-## Required starter experience
+## Run locally
 
-- Responsive application shell with sidebar, mobile navigation and account/settings entry points.
-- Dashboard overview with synthetic sample metrics and recent activity.
-- Example resource workflow covering list, detail/create/edit, validation and permission-ready service boundaries.
-- Loading, empty, error and success states.
-- Server-only database access; no database driver or secret in browser bundles.
-- `.env.example`, deterministic demo data, tests and CI.
-- Web-specific accessible components; do not import React Native UI.
+Requirements: Node.js 20.9+ (Node 22 LTS recommended) and pnpm.
 
-## Folder convention (target)
+```bash
+pnpm install
+pnpm dev
+```
+
+Open `http://localhost:3000`.
+
+Quality commands:
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm build
+```
+
+## Included
+
+- Responsive workspace shell with sidebar and compact mobile layout.
+- Dashboard summary cards, recent activity and quick links.
+- Vietnamese sample content and synthetic data only.
+- Next.js App Router, typed layout metadata and Tailwind CSS v4 integration.
+- Strict TypeScript configuration and ESLint flat config.
+
+## Not implemented yet
+
+- Authentication provider and sessions.
+- PostgreSQL/Drizzle schema, migrations and persisted sample resource.
+- API endpoints and server-side authorization.
+- Unit and Playwright E2E suites.
+- CI pipeline and generated lockfile.
+
+Do not treat this starter as production-ready until these items are implemented and validated.
+
+## Folder convention
 
 ```text
 src/
   app/
   components/
   features/
-    dashboard/
-    sample-resource/
-    settings/
   server/
-    db/
-    services/
   lib/
   test/
 drizzle/
   migrations/
 ```
-
-Keep features discoverable and avoid empty abstraction layers. Authentication, organizations, billing, email and file storage are optional modules, not hard-coded assumptions in the starter.
 
 See [Architecture v2](../../docs/system-architecture-v2.md) and [Starter Implementation Plan](../../docs/starter-implementation-plan.md).
