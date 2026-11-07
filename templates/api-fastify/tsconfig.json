@@ -3,7 +3,6 @@
   "compilerOptions": {
     "noEmit": true,
     "types": ["node", "vitest/globals"],
-    "rootDir": "."
   },
   "include": ["src/**/*.ts", "tests/**/*.ts", "drizzle.config.ts"]
 }
