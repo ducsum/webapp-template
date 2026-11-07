@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function SettingsScreen() {
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -14,7 +17,7 @@ export default function SettingsScreen() {
         </View>
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>ỨNG DỤNG</Text>
-          <View style={styles.row}><View><Text style={styles.title}>Thông báo</Text><Text style={styles.detail}>Tùy chọn thông báo trên thiết bị</Text></View><Switch value={true} onValueChange={() => undefined} /></View>
+          <View style={styles.row}><View><Text style={styles.title}>Thông báo</Text><Text style={styles.detail}>Tùy chọn thông báo trên thiết bị</Text></View><Switch value={notificationsEnabled} onValueChange={setNotificationsEnabled} /></View>
           <View style={styles.row}><View><Text style={styles.title}>Phiên bản</Text><Text style={styles.detail}>0.1.0 · Starter build</Text></View></View>
         </View>
         <Text style={styles.footer}>Field Companion · Built with Expo</Text>
