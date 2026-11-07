@@ -1,0 +1,61 @@
+name: Starter validation
+
+on:
+  pull_request:
+    paths:
+      - "templates/web-saas/**"
+      - "templates/expo-mobile/**"
+      - ".github/workflows/starter-validation.yml"
+  push:
+    branches:
+      - main
+      - feat/web-expo-starter-foundations
+    paths:
+      - "templates/web-saas/**"
+      - "templates/expo-mobile/**"
+      - ".github/workflows/starter-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Validate Next.js starter
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: templates/web-saas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: templates/web-saas/pnpm-lock.yaml
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+
+  mobile:
+    name: Validate Expo starter
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: templates/expo-mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: templates/expo-mobile/pnpm-lock.yaml
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm exec expo export --platform android
