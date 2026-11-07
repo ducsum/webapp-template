@@ -1,0 +1,11 @@
+{
+  "name": "webapp-template-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "typecheck:shared": "pnpm --filter @template/contracts typecheck && pnpm --filter @template/domain typecheck && pnpm --filter @template/api-client typecheck",
+    "test:shared": "pnpm --filter @template/domain test"
+  },
+  "devDependencies": { "typescript": "5.9.3", "vitest": "3.2.4" }
+}
