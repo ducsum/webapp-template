@@ -3,9 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "main": "expo-router/entry",
-  "engines": {
-    "node": ">=20.19.0"
-  },
+  "engines": { "node": ">=20.19.0" },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
@@ -14,6 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@template/api-client": "workspace:*",
+    "@template/contracts": "workspace:*",
     "expo": "57.0.32",
     "expo-constants": "57.0.18",
     "expo-linking": "57.0.10",
