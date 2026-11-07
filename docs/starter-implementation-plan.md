@@ -1,0 +1,81 @@
+# Starter Implementation Plan
+
+This document turns Architecture v2 into executable starter acceptance criteria. The first delivery is intentionally narrow: a useful Web starter and a useful Expo starter, followed by one shared API contract.
+
+## Delivery slices
+
+### Slice 1 — Web starter (`templates/web-saas`)
+
+**Purpose:** browser-first SaaS foundation with a polished, responsive shell and one complete vertical slice.
+
+Required:
+- Next.js App Router, React, TypeScript strict and pnpm.
+- Tailwind CSS and web-specific component primitives.
+- App shell with desktop sidebar, mobile navigation, header and account/settings entry points.
+- Dashboard overview with realistic synthetic sample data.
+- A small example resource flow: list, detail/create/edit, validation and empty/loading/error states.
+- Zod schemas at form/API boundaries.
+- Server-side domain/service boundary; UI components must not own business rules.
+- PostgreSQL + Drizzle integration isolated behind server-only modules; local development may run without a database for the demo shell, but persistence features must fail with actionable configuration guidance.
+- `.env.example` with names and descriptions only.
+- Vitest unit tests and Playwright smoke test.
+- README with install, dev, test, build and deployment instructions.
+- CI for install, lint, typecheck, tests and production build.
+
+Not in the first slice:
+- A production identity provider integration.
+- Billing, email delivery, object storage or multi-tenant RBAC implementation.
+- A generic dynamic CRUD engine.
+- Provider-specific production deployment automation.
+
+### Slice 2 — Expo starter (`templates/expo-mobile`)
+
+**Purpose:** native iOS/Android foundation that runs in Expo Go where possible and documents when a development build is required.
+
+Required:
+- Expo, Expo Router, React Native and TypeScript strict.
+- Tab-based app shell with Home, Activity and Settings example screens.
+- Platform-native safe-area, status bar, keyboard and navigation behavior.
+- Typed API client contract, with an injectable transport/auth adapter.
+- Loading, empty, offline, permission-denied and error states.
+- Secure-storage abstraction; no tokens in AsyncStorage or source-controlled files.
+- Zod validation for user-entered and server-returned data.
+- Unit/component tests and documented Android/iOS smoke-test commands.
+- README with install, start, platform run, test and build instructions.
+- CI for static checks and tests; native build/signing may be a separately gated workflow.
+
+Not in the first slice:
+- App Store / Play Store credentials or submission.
+- Push notifications, camera, location or background tasks.
+- A real authentication provider.
+- Offline-first data synchronization engine.
+
+### Slice 3 — Shared contract proof
+
+Create a small shared package consumed by both clients:
+- API DTO/schema for the sample resource.
+- Pure domain validation/formatting logic.
+- Typed API client interface with injected fetch/transport.
+- Contract tests proving web and Expo agree on request/response shapes.
+
+A universal product is not complete until both clients call the same API contract and no domain rule is duplicated in UI code.
+
+## Definition of done
+
+- Fresh clone can be installed using documented commands.
+- Lockfile and runtime/tool versions are committed.
+- No placeholder import, broken route or dead script.
+- Lint, typecheck, tests and production build pass for each implemented target.
+- Secrets and privileged environment variables do not appear in client bundles.
+- Screens cover loading, empty, success and error states.
+- Documentation reflects actual commands and actual implementation.
+- CI is green on the exact commit being proposed.
+
+## Implementation order
+
+1. Implement Web starter and its CI.
+2. Run it and review responsive UX and test evidence.
+3. Implement Expo starter and its CI.
+4. Run Android/iOS smoke tests where available.
+5. Extract shared contracts and prove both clients consume them.
+6. Only then expand modules or build the scaffolder.
