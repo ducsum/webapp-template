@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
   mark: { width: 34, height: 34, borderRadius: 10, backgroundColor: "#F0EFFF", alignItems: "center", justifyContent: "center" },
   markText: { color: "#625BD5", fontSize: 16, fontWeight: "700" },
   copy: { flex: 1, marginLeft: 10 },
-  title: { color: "#273343", fontSize: 11, fontWeight: "650" },
+  title: { color: "#273343", fontSize: 11, fontWeight: "600" },
   description: { color: "#8993A1", fontSize: 10, marginTop: 5 },
   time: { color: "#9AA3AF", fontSize: 9, marginLeft: 5 },
 });
