@@ -24,6 +24,11 @@ export class PostgresTaskRepository implements TaskRepository {
     return rows.map(toTask);
   }
 
+  async getById(id: string): Promise<Task | null> {
+    const [row] = await this.db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+    return row ? toTask(row) : null;
+  }
+
   async create(input: CreateTaskInput): Promise<Task> {
     const [row] = await this.db.insert(tasks).values({
       title: input.title,
