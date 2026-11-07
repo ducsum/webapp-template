@@ -1,53 +1,53 @@
 # expo-mobile
 
-Status: **initial native navigation and screen shell implemented; GitHub Actions install, typecheck and Android export passed; device validation and shared API contract pending**.
+Status: **native shell connected to the shared Task API client; device smoke testing pending**.
 
 ## Purpose
 
-A native-first foundation for products targeting iOS and Android. It is a separate application runtime from the Next.js web template.
+Native-first iOS/Android foundation that shares the Task API contract and persisted data with the Next.js starter.
 
 ## Stack
 
-Expo SDK 57, Expo Router, React Native and TypeScript strict. SDK 57 is selected for the initial device smoke-test path because the current Expo transition guidance recommends SDK 57 for Expo Go on physical devices; SDK 58 can be adopted after a development-build validation.
+Expo SDK 57, Expo Router, React Native, TypeScript strict, shared Zod contracts and typed API client.
 
 ## Run locally
 
-Requirements: Node.js 20.19+ and pnpm. Install Android Studio/emulator or use an Android device with a compatible Expo Go version. iOS simulator requires macOS and Xcode.
+Requirements: Node.js 22+ and pnpm 10+. Start PostgreSQL and Fastify first; see [API setup](../api-fastify/README.md).
+
+From the repository root:
 
 ```bash
 pnpm install
-pnpm start
+cp templates/expo-mobile/.env.example templates/expo-mobile/.env
 ```
 
-Then scan the QR code with Expo Go, or use:
+Set `EXPO_PUBLIC_API_BASE_URL` in that file:
+- Physical Android/iOS device: use the development computer's LAN IP, e.g. `http://192.168.1.20:4000`.
+- Android emulator: `http://10.0.2.2:4000`.
+- iOS simulator: usually `http://localhost:4000`.
+
+Then run:
 
 ```bash
-pnpm android
-pnpm ios
-```
-
-Typecheck:
-
-```bash
-pnpm typecheck
+pnpm --filter @template/expo-mobile start
 ```
 
 ## Included
 
-- Expo Router root stack and three tabs: Home, Activity and Settings.
-- Native-first React Native screens and Safe Area handling.
-- Dashboard cards, activity feed and settings examples.
-- Synthetic sample data only.
-- Strict TypeScript configuration.
+- Expo Router tabs and native-first screens.
+- Task creation, listing and status updates using the same shared API client as Web.
+- Shared Task DTO types and runtime response validation.
+- Loading, empty and API error states.
 
-## Not implemented yet
+## Quality checks
 
-- Shared API client/contracts package.
-- Secure credential storage adapter and real authentication.
-- Offline synchronization, push notifications and native integrations.
-- Component/unit tests, CI and lockfile.
-- Device smoke-test evidence on Android and iOS.
+```bash
+pnpm --filter @template/expo-mobile typecheck
+pnpm --filter @template/expo-mobile exec expo export --platform android
+```
 
-Do not treat this starter as production-ready until these items are implemented and validated.
+A physical device must be on the same network as the API host. Ensure the host firewall allows inbound TCP connections to port 4000 from the trusted LAN.
 
-See [Architecture v2](../../docs/system-architecture-v2.md) and [Starter Implementation Plan](../../docs/starter-implementation-plan.md).
+## Not production-ready
+
+Secure credential storage, authentication, offline sync, push notifications, automated component tests and physical-device validation are not implemented. The reference API has no user authentication or tenant isolation; do not expose it to the public internet.
