@@ -47,7 +47,7 @@ pnpm --filter @template/api-fastify test
 pnpm --filter @template/api-fastify build
 ```
 
-The route tests use an in-memory repository so they do not require Docker. CI also runs a PostgreSQL-backed migration and repository smoke test.
+The route tests use an in-memory repository so they do not require Docker. CI applies the migration to PostgreSQL and runs an HTTP-level Fastify + PostgreSQL test that creates, lists and transitions a persisted task.
 
 ## Important security boundary
 
