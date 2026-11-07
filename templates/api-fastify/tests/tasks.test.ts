@@ -6,6 +6,7 @@ import type { TaskRepository } from "../src/modules/tasks/task.repository";
 class MemoryTaskRepository implements TaskRepository {
   items: Task[] = [];
   async list() { return [...this.items]; }
+  async getById(id: string) { return this.items.find((item) => item.id === id) ?? null; }
   async create(input: CreateTaskInput) {
     const now = new Date().toISOString();
     const task: Task = {
