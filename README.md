@@ -1,121 +1,84 @@
 # WebApp Template Factory
 
-A reusable, AI-agent-friendly foundation for producing many web products from a small set of consistent templates.
+A versioned foundation for generating independent **Next.js web apps**, **Expo mobile apps**, and products that ship both.
 
 ## Product strategy
 
-This repository is the **template source of truth**, not a single product application. Build a small catalog of opinionated, tested archetypes. Each product is generated from one archetype plus a declarative product manifest, then customized through isolated modules.
+This repository is the source of truth for product archetypes, reusable modules, shared packages, manifest contracts and scaffolding tools. It is not a deployed product or an agent-orchestration runtime.
 
-### Recommended stack
+Every generated product gets its own Git repository, lockfile, database migrations, tests, environment configuration and deployment lifecycle. Generated products do not depend on this repository at runtime.
 
-- **Web-first products:** Next.js App Router + React + TypeScript.
-- **Mobile products:** Expo + Expo Router + React Native + TypeScript.
-- **Shared contracts and domain packages:** TypeScript, Zod schemas, generated API types.
-- **Web UI:** Tailwind CSS + shadcn/ui (copy-in components; no opaque runtime abstraction).
-- **Mobile UI:** React Native Paper or NativeWind only where appropriate; keep native UI components distinct from web UI.
-- **Backend:** begin with Next.js Route Handlers / Server Actions for simple products; extract a Fastify API service only when independent scaling, mobile clients, or integration complexity justify it.
-- **Database:** PostgreSQL + Drizzle ORM + SQL migrations.
-- **Authentication:** Better Auth or Auth.js selected per product; standardize behind an internal auth adapter. Do not couple domain logic to provider APIs.
-- **Validation:** Zod at every external boundary.
-- **Forms/data:** React Hook Form + Zod; TanStack Query for client-side server state when needed.
-- **Testing:** Vitest (unit/integration), Playwright (web E2E), Expo testing strategy for native.
-- **Quality:** ESLint, Prettier, TypeScript strict mode, GitHub Actions.
-- **Package manager:** pnpm. Use Turborepo only when the repository contains multiple packages/apps.
+**Public is the default deployment visibility.** Products for internal use must explicitly declare `internal`.
 
-Pin versions in generated products and upgrade the template centrally after CI verification. Never use floating versions in production lockfiles.
+Read [System Architecture v2](docs/system-architecture-v2.md) for the current direction. The older v1 architecture remains as historical context for the wider software-factory proposal.
 
-## Why not one universal UI app?
+## First-class platforms
 
-Next.js and Expo solve related but different targets. Expo Router supports Android, iOS and web, while Next.js App Router provides a mature web-first full-stack model and server rendering. Expo's own guidance describes using Next.js with Expo as an unofficial workflow; therefore, do not force Next.js and Expo into one rendering/runtime pipeline.
+- **Web:** Next.js App Router + React + TypeScript strict; Tailwind CSS + shadcn/ui.
+- **Mobile:** Expo + Expo Router + React Native + TypeScript strict.
+- **Web + Mobile:** separate Next.js and Expo applications, sharing platform-neutral contracts and domain packages.
+- **Backend:** Next.js Route Handlers may serve simple web-only products. Mobile and web-mobile products use a stable HTTP API; initial preferred service stack is Fastify + TypeScript.
+- **Database:** PostgreSQL + Drizzle ORM + committed SQL migrations.
+- **Validation:** Zod at external boundaries.
+- **Testing:** Vitest, Playwright for web E2E, and an explicit Expo/native test strategy.
+- **Tooling:** pnpm; add Turborepo when a generated product contains multiple apps/packages.
 
-Use shared **domain logic, schemas, API contracts, tokens and utilities**. Build platform-specific UI for web and native. A product may be web-only, mobile-first, or both.
+## Sharing policy
+
+Share domain logic, types, schemas, API contracts, API client abstractions, design tokens and pure utilities. Keep web UI, native UI, navigation, platform APIs and server-only code separate. Never bundle database drivers or server secrets into browser/mobile apps.
 
 ## Template catalog
 
-1. `web-saas` — default web SaaS: dashboard, auth, organization/workspace, RBAC, settings, CRUD, audit trail, tables, forms.
-2. `web-content` — public website, SEO pages, content/blog, landing pages and lead capture.
-3. `web-admin` — internal operations portal, dense data tables, filters, bulk actions, imports/exports and audit.
-4. `web-workflow` — task/workflow systems, status transitions, comments, attachments, activity timeline and notifications.
-5. `web-data-tool` — data-heavy tools, upload/parse/validate/process/export pipelines and job progress.
-6. `expo-mobile` — native mobile application with authentication, navigation, offline/cache patterns and push-ready architecture.
-7. `universal-product` — web + native product sharing contracts/domain packages while keeping Next.js and Expo apps separate.
+Initial priority:
+1. `web-saas` — complete web SaaS starter.
+2. `expo-mobile` — complete native mobile starter.
+3. `universal-product` — separate Next.js + Expo apps with shared packages and API.
+4. `web-admin`, `web-workflow`, `web-data-tool`, `web-content` — derived archetypes after the foundations are proven.
 
-Do not create seven independent codebases immediately. First implement and validate `web-saas`, then derive the others by composition.
+See [Template Catalog](docs/template-catalog.md).
 
-## Repository structure (target)
+## Repository map
 
 ```text
 webapp-template/
-├── README.md
-├── AGENTS.md
-├── docs/
-│   ├── architecture.md
-│   ├── template-catalog.md
-│   ├── product-manifest.md
-│   ├── agent-workflow.md
-│   ├── coding-standards.md
-│   └── decisions/
-├── templates/
-│   ├── web-saas/
-│   ├── web-content/
-│   ├── web-admin/
-│   ├── web-workflow/
-│   ├── web-data-tool/
-│   ├── expo-mobile/
-│   └── universal-product/
-├── packages/
-│   ├── contracts/
-│   ├── domain/
-│   ├── config/
-│   └── test-utils/
-├── tooling/
-│   ├── create-product/
-│   └── validate-manifest/
-└── .github/workflows/
+├── templates/       # Runnable product archetypes
+├── modules/         # Optional capabilities with explicit contracts
+├── packages/        # Shared platform-neutral code
+├── tooling/         # Scaffolder, generators and manifest validator
+├── examples/        # Web, Expo and universal reference products
+├── docs/            # Architecture, contracts, module and template docs
+└── .github/         # CI and release checks
 ```
 
-This is a target architecture, not a mandate to create empty packages prematurely. Each template should be independently runnable and include only dependencies it actually uses.
+This is a target map, not a requirement to create empty folders prematurely. Add code only when it has a defined owner and acceptance criteria.
 
-## Product generation model
+## Product generation
 
-A product is described by a validated `product.config.ts` or `product.json` manifest:
-- identity: slug, name, description, owner, version;
-- archetype: one catalog template;
-- platforms: web, ios, android;
-- modules: auth, organizations, roles, files, notifications, billing, reports, imports, exports, audit;
-- entities and fields;
-- roles and permission matrix;
-- navigation and route map;
-- integrations and environment variable names (never values);
-- branding/design tokens;
-- deployment target and persistence profile.
+A validated `product.json` selects:
+- Product identity and platform profile: `web`, `mobile` or `web-mobile`.
+- Enabled frameworks and target platforms.
+- Pinned template and module versions.
+- Backend and database profile.
+- Branding and safe design tokens.
+- Deployment visibility and target.
+- Required modules and permissions.
 
-The generator must copy a known template revision, apply manifest-driven configuration, produce a lockfile, run validation/tests/build, and create a product repository. AI agents may implement product-specific modules after generation but must not casually rewrite shared foundation code.
+The scaffolder validates the manifest, resolves immutable sources, creates only the selected apps/packages, installs dependencies, runs checks and records provenance. It must never write secret values into manifests or generated source.
 
-## Rules for AI agents
+## Engineering rules for AI agents
 
-Read `AGENTS.md` before changing code. Then read the relevant architecture and template docs. Inspect the actual repository and current dependencies before acting. Propose a plan for non-trivial work. Prefer small, typed, testable changes. Do not invent APIs, database tables, routes, environment variables or permissions. Update docs and tests with behavior changes. Run lint, typecheck, tests and build before declaring success. Report commands run and any failures honestly.
+Read `AGENTS.md` and the relevant architecture/template docs before changing code. Inspect current files and dependencies. Plan non-trivial changes. Prefer small, typed, testable changes. Do not invent routes, tables, permissions, APIs or environment variables. Update tests and docs with behavior changes. Run lint, typecheck, tests and production builds for affected apps; report actual commands and failures.
 
 ## Build sequence
 
-1. Write the standards and manifest schema.
-2. Implement one complete `web-saas` reference template with a working vertical slice.
-3. Add CI and automated quality gates.
-4. Extract stable contracts/domain utilities only when repeated use proves value.
-5. Implement the product generator and manifest validator.
-6. Derive admin/workflow/data/content archetypes.
-7. Add Expo mobile and universal product patterns after web baseline is stable.
-8. Add visual regression, dependency update and template compatibility checks.
-
-## References
-
-- [React: Creating a React App](https://react.dev/learn/creating-a-react-app)
-- [Next.js App Router](https://nextjs.org/docs/app)
-- [Expo Router](https://docs.expo.dev/router/introduction/)
-- [Expo Web](https://docs.expo.dev/workflow/web/)
-- [Drizzle + PostgreSQL](https://orm.drizzle.team/docs/get-started/postgresql)
-- [shadcn/ui Tailwind v4](https://ui.shadcn.com/docs/tailwind-v4)
+1. Finalize architecture v2 and manifest/module contracts.
+2. Build the complete web SaaS starter.
+3. Build the complete Expo starter.
+4. Prove shared packages and one web/API/mobile vertical slice.
+5. Add core modules.
+6. Build the manifest validator and scaffolder.
+7. Derive specialized templates and publish versioned releases.
 
 ## Current status
 
-Architecture bootstrap. No product template is considered production-ready until its implementation, tests, CI, and example product are present.
+Architecture and repository documentation are being aligned to v2. No template should be described as production-ready until its runnable implementation, tests, CI and reference product are present.
