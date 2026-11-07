@@ -1,68 +1,79 @@
-# Architecture
+# Architecture Quick Reference
 
-## Decision: separate web and native applications
+The current source of truth is [System Architecture v2](./system-architecture-v2.md). This page is a concise implementation reference; if anything conflicts, v2 wins.
 
-Use **Next.js App Router** as the default for web-first products. Use **Expo + Expo Router** for native iOS/Android products. A universal product can contain both apps, but they are separate runtimes.
+## Platform profiles
 
-Expo Router can target web, but Next.js + Expo is not an officially supported integrated workflow. Do not combine the frameworks into a single app or force a single UI component library across platforms.
+- **Web:** Next.js App Router, React and TypeScript strict.
+- **Mobile:** Expo, Expo Router, React Native and TypeScript strict.
+- **Web + Mobile:** separate Next.js and Expo apps. They share stable contracts/domain packages and consume the same HTTP API.
 
-### Shared code boundary
+Do not combine Next.js and Expo into one runtime or force one UI component library across web and native.
+
+## Shared code boundary
+
 Share:
-- Zod schemas and API contracts;
+- Zod schemas, DTOs and API contracts;
 - domain types and pure business rules;
-- formatting, validation and deterministic utilities;
-- design tokens and product configuration where practical.
+- typed API client abstractions;
+- design tokens and product configuration;
+- deterministic, platform-neutral utilities.
 
 Keep separate:
-- navigation and routing;
-- web/native UI components;
+- web/native UI components and navigation;
 - browser/server/native platform APIs;
-- platform-specific authentication callbacks and secure storage.
+- platform-specific auth callbacks and secure storage;
+- database access, secrets and provider SDKs (server only).
 
-## Default web stack
+## Technology baseline
 
-| Concern | Default | Rationale |
-|---|---|---|
-| Framework | Next.js App Router | Web-first, server rendering, route handlers, server components |
-| Language | TypeScript strict | Strong IDE/agent feedback |
-| Styling | Tailwind CSS | Consistent utility-based styling |
-| Components | shadcn/ui + Radix | Source-visible components that teams can own |
-| Forms | React Hook Form + Zod | Explicit validation and typed form state |
-| Server state | Server Components first; TanStack Query when client cache is needed | Avoid unnecessary client complexity |
-| Database | PostgreSQL | Reliable relational foundation |
-| ORM/migrations | Drizzle ORM | Typed SQL-oriented access and migration files |
-| Auth | Better Auth or Auth.js behind an adapter | Avoid leaking provider details into domain logic |
-| Tests | Vitest + Playwright | Fast unit tests and browser E2E |
-| Package manager | pnpm | Reproducible workspace/lockfile |
+| Concern | Default |
+|---|---|
+| Web | Next.js App Router + React + TypeScript |
+| Native | Expo + Expo Router + React Native + TypeScript |
+| Web styling/components | Tailwind CSS + shadcn/ui |
+| Native UI | React Native components and platform-appropriate libraries |
+| Validation/contracts | Zod; publish JSON Schema for cross-language consumers |
+| Database | PostgreSQL |
+| ORM/migrations | Drizzle ORM + committed SQL migrations |
+| Unit/integration tests | Vitest |
+| Web E2E | Playwright |
+| Package manager | pnpm |
+| Monorepo tooling | Turborepo when multiple apps/packages exist |
 
-## Default mobile stack
+## Backend profiles
 
-- Expo + Expo Router + React Native + TypeScript.
-- Native components and platform APIs; secure token storage using platform-appropriate storage.
-- Zod contracts shared with web/API packages.
-- TanStack Query only when server-state caching/synchronization warrants it.
-- EAS Build/Submit is an optional delivery path, not a required runtime dependency.
-
-## Backend shape
-
-Start with Next.js Server Actions and Route Handlers for a simple web product. Extract a dedicated API (for example Fastify) only when multiple independent clients, background workloads, integrations, or deployment boundaries justify it. Do not start every product with microservices.
-
-For long-running work (imports, OCR, exports, AI processing), use a background job/worker boundary with persisted job state. Do not hold an HTTP request open for long-running processing.
+- **Web-only, simple product:** Next.js Route Handlers / Server Actions may host the backend. Keep domain logic outside route handlers.
+- **Mobile or Web + Mobile:** use a stable, versioned HTTP API. Initial preferred implementation is a TypeScript Fastify service with Zod validation and OpenAPI documentation.
+- Never make Expo/mobile depend on Next.js Server Actions or direct database access.
+- Do not start every product with microservices. Use the smallest backend shape that satisfies the selected profile.
 
 ## Data and tenancy
 
-- PostgreSQL; explicit migrations committed to source control.
-- Model user, organization/workspace, membership, role and permission only when the product needs multi-user collaboration.
-- Tenant scope must be enforced in server-side data access, not only UI filters.
+- Use explicit PostgreSQL migrations.
+- Add user, organization/workspace, membership, role and permission models only when the product requires them.
+- Enforce tenant scope and permissions in server-side data access.
 - Prefer explicit permission keys (e.g. `documents.read`) over scattered role-name checks.
-- Audit important mutations with actor, action, resource, timestamp and relevant metadata.
-- Define soft-delete/retention policy per domain; do not apply soft delete indiscriminately.
+- Audit important mutations when the audit capability is enabled.
+- Define retention/soft-delete policy per domain; do not apply soft delete indiscriminately.
+
+## Deployment
+
+- Public is the default visibility.
+- Internal products must explicitly select `visibility: internal` and a private deployment target.
+- Hosting is selected through deployment profiles/adapters; do not assume every Next.js feature works on every static or edge host.
+- Expo app distribution and web hosting are separate deployment concerns.
+- Secrets are injected by deployment environments and never committed or bundled into clients.
+
+## Background work
+
+Long-running imports, OCR, exports and AI processing should use a worker/job boundary with persisted job state. Do not hold an HTTP request open for long-running processing.
 
 ## Architecture principles for agents
 
 1. Prefer explicit, discoverable files over excessive abstraction.
-2. Keep modules cohesive and dependencies directional: UI -> application/use-cases -> domain; infrastructure implements ports.
+2. Keep dependencies directional: UI -> application/use-cases -> domain; infrastructure implements ports.
 3. Make side effects visible at boundaries.
 4. Generate types from a single contract where possible; do not duplicate API types manually.
-5. Use dependency injection only where it improves testability or isolates infrastructure.
+5. Use dependency injection where it improves testability or isolates infrastructure.
 6. Keep examples runnable and documentation aligned with the code.
