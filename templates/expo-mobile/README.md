@@ -1,55 +1,53 @@
 # expo-mobile
 
-Status: **starter specification — implementation pending**.
+Status: **initial native navigation and screen shell implemented; device validation and shared API contract pending**.
 
 ## Purpose
 
 A native-first foundation for products targeting iOS and Android. It is a separate application runtime from the Next.js web template.
 
-## Target stack
+## Stack
 
-- Expo + Expo Router + React Native.
-- TypeScript strict.
-- Zod for input and API response validation.
-- Shared, platform-neutral API contracts and domain packages where available.
-- Platform secure-storage adapter for credentials.
-- Vitest/Jest-compatible unit and component testing strategy, selected and pinned when implementation begins.
+Expo SDK 57, Expo Router, React Native and TypeScript strict. SDK 57 is selected for the initial device smoke-test path because the current Expo transition guidance recommends SDK 57 for Expo Go on physical devices; SDK 58 can be adopted after a development-build validation.
 
-## Required starter experience
+## Run locally
 
-- Tab navigation: Home, Activity, Settings.
-- A useful Home screen with sample content and a clear primary action.
-- Activity screen showing a simple list with loading, empty and error states.
-- Settings screen with app version/environment and non-sensitive preferences.
-- Accessible touch targets, safe-area handling and keyboard-aware forms.
-- A typed API client configured by public base URL and injected auth/transport adapters.
-- No secrets or privileged credentials in Expo public config.
+Requirements: Node.js 20.19+ and pnpm. Install Android Studio/emulator or use an Android device with a compatible Expo Go version. iOS simulator requires macOS and Xcode.
 
-## Folder convention (target)
-
-```text
-app/
-  (tabs)/
-    index.tsx
-    activity.tsx
-    settings.tsx
-  _layout.tsx
-src/
-  components/
-  features/
-  lib/
-  services/
-  theme/
-  test/
-assets/
-app.json
-eas.json
+```bash
+pnpm install
+pnpm start
 ```
 
-Keep platform APIs behind adapters. Do not import web-only packages, DOM APIs, Next.js modules or database drivers into the native bundle.
+Then scan the QR code with Expo Go, or use:
 
-## Local development
+```bash
+pnpm android
+pnpm ios
+```
 
-Implementation must document exact commands for install, start, Android, iOS, lint, typecheck and tests. iOS simulator execution requires macOS; Android emulator/device smoke tests can be run on supported development hosts.
+Typecheck:
+
+```bash
+pnpm typecheck
+```
+
+## Included
+
+- Expo Router root stack and three tabs: Home, Activity and Settings.
+- Native-first React Native screens and Safe Area handling.
+- Dashboard cards, activity feed and settings examples.
+- Synthetic sample data only.
+- Strict TypeScript configuration.
+
+## Not implemented yet
+
+- Shared API client/contracts package.
+- Secure credential storage adapter and real authentication.
+- Offline synchronization, push notifications and native integrations.
+- Component/unit tests, CI and lockfile.
+- Device smoke-test evidence on Android and iOS.
+
+Do not treat this starter as production-ready until these items are implemented and validated.
 
 See [Architecture v2](../../docs/system-architecture-v2.md) and [Starter Implementation Plan](../../docs/starter-implementation-plan.md).
