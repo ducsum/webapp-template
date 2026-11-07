@@ -1,50 +1,44 @@
-# web-saas (planned reference template)
+# web-saas
 
-Status: **specification only — implementation not yet present**.
+Status: **starter specification — implementation pending**.
 
 ## Purpose
-Default starting point for web-first SaaS and collaborative portals.
+
+The default browser-first foundation for SaaS products, portals and collaborative web applications.
 
 ## Target stack
-Next.js App Router, React, TypeScript strict, Tailwind CSS, shadcn/ui, Zod, PostgreSQL, Drizzle ORM, Vitest and Playwright.
 
-## Core modules
-- Authentication and account profile.
-- Workspace/organization and membership.
-- Role/permission authorization.
-- Dashboard and navigation.
-- Settings and preferences.
-- Generic CRUD patterns (implemented per domain, not a generic dynamic CRUD engine).
-- Audit trail.
-- Optional notifications, files, billing and reports.
+Next.js App Router, React, TypeScript strict, Tailwind CSS, shadcn/ui-compatible web primitives, Zod, PostgreSQL, Drizzle ORM, Vitest and Playwright.
 
-## Required reference flows
-1. Sign up/sign in and protected route.
-2. Create workspace and invite/add a member.
-3. Create and update a domain record with server-side permission checks.
-4. View audit history.
-5. Handle validation, empty, loading and error states.
+## Required starter experience
+
+- Responsive application shell with sidebar, mobile navigation and account/settings entry points.
+- Dashboard overview with synthetic sample metrics and recent activity.
+- Example resource workflow covering list, detail/create/edit, validation and permission-ready service boundaries.
+- Loading, empty, error and success states.
+- Server-only database access; no database driver or secret in browser bundles.
+- `.env.example`, deterministic demo data, tests and CI.
+- Web-specific accessible components; do not import React Native UI.
 
 ## Folder convention (target)
+
 ```text
 src/
-  app/                 # Next.js routes and layouts
-  components/          # shared web UI
+  app/
+  components/
   features/
-    auth/
-    workspaces/
-    members/
+    dashboard/
+    sample-resource/
     settings/
   server/
     db/
-    auth/
-    permissions/
+    services/
   lib/
   test/
 drizzle/
   migrations/
 ```
 
-Keep each feature discoverable: `components/`, `schemas/`, `actions.ts` or `api.ts`, `service.ts`, and tests as appropriate. Do not create empty layers that add no value.
+Keep features discoverable and avoid empty abstraction layers. Authentication, organizations, billing, email and file storage are optional modules, not hard-coded assumptions in the starter.
 
-See `docs/architecture.md` and `docs/agent-workflow.md` before implementation.
+See [Architecture v2](../../docs/system-architecture-v2.md) and [Starter Implementation Plan](../../docs/starter-implementation-plan.md).
