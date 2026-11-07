@@ -2,9 +2,16 @@
 
 This document turns Architecture v2 into executable starter acceptance criteria. The first delivery is intentionally narrow: a useful Web starter and a useful Expo starter, followed by one shared API contract.
 
-## Delivery slices
+## Current implementation status
 
-### Slice 1 — Web starter (`templates/web-saas`)
+| Slice | Status | Evidence / remaining work |
+|---|---|---|
+| Web starter shell | Initial implementation committed on feature branch | Next.js App Router, responsive dashboard shell, strict TS and Tailwind; still needs install/build/test validation, lockfile, persistence and auth/API vertical slice |
+| Expo starter shell | Initial implementation committed on feature branch | Expo Router tabs and three native screens; still needs install/typecheck and Android/iOS device smoke tests, lockfile and shared API integration |
+| Shared contract proof | Not started | Build shared schemas/domain/API client and consume them from both apps |
+| Universal reference product | Not started | Prove one domain feature end-to-end across Web, API and Expo |
+
+## Slice 1 — Web starter (`templates/web-saas`)
 
 **Purpose:** browser-first SaaS foundation with a polished, responsive shell and one complete vertical slice.
 
@@ -28,7 +35,7 @@ Not in the first slice:
 - A generic dynamic CRUD engine.
 - Provider-specific production deployment automation.
 
-### Slice 2 — Expo starter (`templates/expo-mobile`)
+## Slice 2 — Expo starter (`templates/expo-mobile`)
 
 **Purpose:** native iOS/Android foundation that runs in Expo Go where possible and documents when a development build is required.
 
@@ -50,7 +57,7 @@ Not in the first slice:
 - A real authentication provider.
 - Offline-first data synchronization engine.
 
-### Slice 3 — Shared contract proof
+## Slice 3 — Shared contract proof
 
 Create a small shared package consumed by both clients:
 - API DTO/schema for the sample resource.
@@ -73,9 +80,8 @@ A universal product is not complete until both clients call the same API contrac
 
 ## Implementation order
 
-1. Implement Web starter and its CI.
-2. Run it and review responsive UX and test evidence.
-3. Implement Expo starter and its CI.
-4. Run Android/iOS smoke tests where available.
-5. Extract shared contracts and prove both clients consume them.
-6. Only then expand modules or build the scaffolder.
+1. Complete and validate Web starter; add persistence and test vertical slice.
+2. Complete and validate Expo starter; verify on Android and iOS.
+3. Extract shared contracts and prove both clients consume them.
+4. Build one universal reference product.
+5. Only then expand modules or build the scaffolder.
