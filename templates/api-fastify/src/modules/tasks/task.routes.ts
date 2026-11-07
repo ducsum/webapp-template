@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import {
   createTaskInputSchema,
@@ -6,14 +5,14 @@ import {
   taskSchema,
   updateTaskInputSchema,
 } from "@template/contracts";
-import { transitionTask } from "@template/domain";
+import { sortTasksByStatusThenUpdatedAt, transitionTask } from "@template/domain";
 import type { TaskRepository } from "./task.repository";
 
 type RouteOptions = { repository: TaskRepository };
 
 export async function registerTaskRoutes(app: FastifyInstance, options: RouteOptions) {
   app.get("/api/v1/tasks", async (_request, reply) => {
-    const items = await options.repository.list();
+    const items = sortTasksByStatusThenUpdatedAt(await options.repository.list());
     return reply.send(taskListResponseSchema.parse({ items }));
   });
 
@@ -39,16 +38,14 @@ export async function registerTaskRoutes(app: FastifyInstance, options: RouteOpt
       });
     }
 
-    const existing = (await options.repository.list()).find((task) => task.id === request.params.id);
+    const existing = await options.repository.getById(request.params.id);
     if (!existing) {
       return reply.code(404).send({ error: { code: "TASK_NOT_FOUND", message: "Không tìm thấy công việc" } });
     }
 
-    let statusUpdate = {};
     if (parsed.data.status) {
       try {
-        const transitioned = transitionTask(existing, parsed.data.status);
-        statusUpdate = { status: transitioned.status };
+        transitionTask(existing, parsed.data.status);
       } catch (error) {
         return reply.code(409).send({
           error: { code: "INVALID_STATUS_TRANSITION", message: error instanceof Error ? error.message : "Trạng thái không hợp lệ" },
@@ -56,7 +53,7 @@ export async function registerTaskRoutes(app: FastifyInstance, options: RouteOpt
       }
     }
 
-    const updated = await options.repository.update(request.params.id, { ...parsed.data, ...statusUpdate });
+    const updated = await options.repository.update(request.params.id, parsed.data);
     if (!updated) {
       return reply.code(404).send({ error: { code: "TASK_NOT_FOUND", message: "Không tìm thấy công việc" } });
     }
