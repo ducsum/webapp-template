@@ -1,64 +1,45 @@
 # web-saas
 
-Status: **initial runnable UI shell implemented; GitHub Actions install, lint, typecheck and production build passed; persistence vertical slice pending**.
+Status: **initial dashboard and shared Task API client integrated; CI validation pending**.
 
 ## Purpose
 
-The default browser-first foundation for SaaS products, portals and collaborative web applications.
+Browser-first SaaS foundation with a responsive workspace shell and a real Task workflow backed by the shared Fastify API.
 
 ## Stack
 
-Next.js 16.4.5, React 19.2.3, TypeScript strict, Tailwind CSS 4, Zod-ready feature boundaries, PostgreSQL/Drizzle planned for the persistence slice.
+Next.js 16.4.5, React 19.2.3, TypeScript strict, Tailwind CSS 4, shared Zod contracts/API client, Fastify API, PostgreSQL and Drizzle.
 
 ## Run locally
 
-Requirements: Node.js 20.9+ (Node 22 LTS recommended) and pnpm.
+Requirements: Node.js 22+ and pnpm 10+. Start PostgreSQL and Fastify first; see [API setup](../api-fastify/README.md).
+
+From the repository root:
 
 ```bash
 pnpm install
-pnpm dev
+cp templates/web-saas/.env.example templates/web-saas/.env.local
+pnpm --filter @template/web-saas dev
 ```
 
-Open `http://localhost:3000`.
-
-Quality commands:
-
-```bash
-pnpm lint
-pnpm typecheck
-pnpm build
-```
+The default browser API URL is `http://localhost:4000`. Change `NEXT_PUBLIC_API_BASE_URL` in `.env.local` if the API runs elsewhere.
 
 ## Included
 
-- Responsive workspace shell with sidebar and compact mobile layout.
-- Dashboard summary cards, recent activity and quick links.
-- Vietnamese sample content and synthetic data only.
-- Next.js App Router, typed layout metadata and Tailwind CSS v4 integration.
-- Strict TypeScript configuration and ESLint flat config.
+- Responsive workspace shell and dashboard.
+- Task creation, listing and status updates through `@template/api-client`.
+- Shared Task request/response schemas from `@template/contracts`.
+- Runtime response validation and loading/empty/error UI states.
+- The same persisted Task records are visible in the Expo starter.
 
-## Not implemented yet
+## Quality checks
 
-- Authentication provider and sessions.
-- PostgreSQL/Drizzle schema, migrations and persisted sample resource.
-- API endpoints and server-side authorization.
-- Unit and Playwright E2E suites.
-- CI pipeline and generated lockfile.
-
-Do not treat this starter as production-ready until these items are implemented and validated.
-
-## Folder convention
-
-```text
-src/
-  app/
-  components/
-  features/
-  server/
-  lib/
-  test/
-drizzle/
-  migrations/
+```bash
+pnpm --filter @template/web-saas lint
+pnpm --filter @template/web-saas typecheck
+pnpm --filter @template/web-saas build
 ```
 
-See [Architecture v2](../../docs/system-architecture-v2.md) and [Starter Implementation Plan](../../docs/starter-implementation-plan.md).
+## Not production-ready
+
+Authentication, tenant isolation, authorization, audit trail, rate limiting, E2E tests and production deployment configuration are not implemented. Do not expose the reference API to the public internet.
