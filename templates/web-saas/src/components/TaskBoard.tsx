@@ -64,7 +64,7 @@ export function TaskBoard() {
   }
 
   return (
-    <section className="task-board" aria-labelledby="task-board-title">
+    <section id="tasks" className="task-board" aria-labelledby="task-board-title">
       <div className="task-board-heading">
         <div><h2 id="task-board-title">Công việc dùng chung</h2><p>Đồng bộ qua API với ứng dụng Expo.</p></div>
         <span className="task-live-badge">● API</span>
