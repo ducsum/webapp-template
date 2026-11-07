@@ -8,8 +8,8 @@ This document turns Architecture v2 into executable starter acceptance criteria.
 |---|---|---|
 | Web starter shell | Initial implementation; CI passed | Next.js App Router, responsive dashboard shell, strict TS, Tailwind; GitHub Actions passed install, lint, typecheck and production build. Still needs committed lockfile, persistence, auth/API and E2E vertical slice |
 | Expo starter shell | Initial implementation; CI passed | Expo Router tabs and three native screens; GitHub Actions passed install, TypeScript check and Android JS export. Still needs committed lockfile, physical-device/iOS smoke tests and shared API integration |
-| Shared package foundation | Implemented; CI pending | Added contracts, pure Task domain rules, injectable API client, semantic tokens and domain unit tests. Not yet wired into the app screens or a live API |
-| Universal reference product | Not started | Prove one domain feature end-to-end across Web, API and Expo |
+| Shared Task vertical slice | Implemented; CI pending | Shared contracts/domain/API client, Fastify routes, PostgreSQL/Drizzle schema and migration, Web + Expo Task screens, in-memory route tests and PostgreSQL integration test. Verify exact-commit CI and physical-device connectivity |
+| Universal Task reference slice | Implemented; validation pending | Both clients now call the same versioned Task API and PostgreSQL-backed repository. Still needs green CI, lockfile and physical device smoke test |
 
 ## Slice 1 — Web starter (`templates/web-saas`)
 
@@ -98,3 +98,23 @@ Implemented in `packages/`:
 The root pnpm workspace now includes `packages/*` and `templates/*`. A dedicated CI job typechecks shared packages and runs domain unit tests.
 
 **Still required before this becomes an end-to-end feature:** add the Fastify API service, PostgreSQL/Drizzle persistence and migrations; connect Next.js and Expo screens to the same API client; add API integration and client tests; generate and commit the workspace lockfile; verify Expo on physical Android/iOS devices.
+
+
+## Slice 5 — Task API vertical slice (implementation added; validation pending)
+
+Implemented:
+- `templates/api-fastify`: Fastify 5 service with versioned Task routes.
+- PostgreSQL 17 local service via Docker Compose.
+- Drizzle schema, SQL migration, typed repository and connection lifecycle.
+- Shared Zod contracts and domain transition rules used by the API.
+- Route tests using Fastify injection and an in-memory repository.
+- PostgreSQL integration test, enabled when `DATABASE_URL` is present.
+- Next.js and Expo Task boards now use the same `@template/api-client` package.
+
+Local startup order:
+1. Start PostgreSQL with Docker Compose in `templates/api-fastify`.
+2. Apply the Drizzle migration.
+3. Start Fastify on port 4000.
+4. Start Web on port 3000 or Expo with its API URL set to the development computer's LAN IP.
+
+**Security boundary:** the reference API has no authentication, per-user authorization or tenant isolation. It is for local/trusted-LAN validation only and must not be exposed publicly.
