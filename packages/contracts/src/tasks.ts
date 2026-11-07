@@ -17,7 +17,7 @@ export const createTaskInputSchema = z.object({
   title: z.string().trim().min(1, "Tên công việc không được để trống").max(160),
   description: z.string().trim().max(2000).default(""),
 });
-export type CreateTaskInput = z.infer<typeof createTaskInputSchema>;
+export type CreateTaskInput = z.input<typeof createTaskInputSchema>;
 
 export const updateTaskInputSchema = z.object({
   title: z.string().trim().min(1).max(160).optional(),
