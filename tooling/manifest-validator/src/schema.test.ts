@@ -45,6 +45,21 @@ describe("Product Manifest v2 schema", () => {
     expect(productManifestSchema.safeParse(manifest).success).toBe(true);
   });
 
+  it("accepts a web-mobile manifest with separate clients and a shared API", () => {
+    const manifest = {
+      ...webManifest,
+      profile: "web-mobile",
+      platforms: {
+        web: { enabled: true, framework: "nextjs" },
+        mobile: { enabled: true, framework: "expo", targets: ["ios", "android"] },
+      },
+      template: { id: "universal-product", version: "1.0.0" },
+      backend: { mode: "api-service", framework: "fastify" },
+    };
+
+    expect(productManifestSchema.safeParse(manifest).success).toBe(true);
+  });
+
   it("rejects a profile that does not match enabled platforms", () => {
     const result = productManifestSchema.safeParse({
       ...webManifest,
