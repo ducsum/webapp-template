@@ -3,7 +3,7 @@ import { z } from "zod";
 const semanticVersion = z
   .string()
   .regex(
-    /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/,
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/,
     "Expected an exact semantic version (for example 1.2.3).",
   );
 
@@ -17,17 +17,8 @@ const slug = z
   );
 
 const webPlatformSchema = z.discriminatedUnion("enabled", [
-  z
-    .object({
-      enabled: z.literal(true),
-      framework: z.literal("nextjs"),
-    })
-    .strict(),
-  z
-    .object({
-      enabled: z.literal(false),
-    })
-    .strict(),
+  z.object({ enabled: z.literal(true), framework: z.literal("nextjs") }).strict(),
+  z.object({ enabled: z.literal(false) }).strict(),
 ]);
 
 const mobilePlatformSchema = z.discriminatedUnion("enabled", [
@@ -47,18 +38,11 @@ const mobilePlatformSchema = z.discriminatedUnion("enabled", [
         });
       }
     }),
-  z
-    .object({
-      enabled: z.literal(false),
-    })
-    .strict(),
+  z.object({ enabled: z.literal(false) }).strict(),
 ]);
 
 const moduleSchema = z
-  .object({
-    id: slug,
-    version: semanticVersion,
-  })
+  .object({ id: slug, version: semanticVersion })
   .strict();
 
 export const productManifestSchema = z
@@ -79,10 +63,7 @@ export const productManifestSchema = z
       })
       .strict(),
     template: z
-      .object({
-        id: slug,
-        version: semanticVersion,
-      })
+      .object({ id: slug, version: semanticVersion })
       .strict(),
     modules: z.array(moduleSchema).default([]),
     backend: z
@@ -112,7 +93,6 @@ export const productManifestSchema = z
   .superRefine((manifest, context) => {
     const webEnabled = manifest.platforms.web.enabled;
     const mobileEnabled = manifest.platforms.mobile.enabled;
-
     const expectedProfile =
       webEnabled && mobileEnabled
         ? "web-mobile"
@@ -132,7 +112,7 @@ export const productManifestSchema = z
       context.addIssue({
         code: "custom",
         path: ["profile"],
-        message: `Profile must be "${expectedProfile}" for the enabled platforms.`,
+        message: \`Profile must be "\${expectedProfile}" for the enabled platforms.\`,
       });
     }
 
