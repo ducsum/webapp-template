@@ -24,7 +24,7 @@ async function main(args: string[]): Promise<void> {
   }
 
   if (command !== "validate") {
-    console.error(\`Unknown command: \${command}\`);
+    console.error("Unknown command: " + command);
     printUsage();
     process.exitCode = 2;
     return;
@@ -48,23 +48,23 @@ async function main(args: string[]): Promise<void> {
     input = JSON.parse(source) as unknown;
   } catch (error) {
     const reason = error instanceof Error ? error.message : "Unknown read error";
-    console.error(\`Unable to read manifest at \${absolutePath}: \${reason}\`);
+    console.error("Unable to read manifest at " + absolutePath + ": " + reason);
     process.exitCode = 1;
     return;
   }
 
   const result = validateProductManifest(input);
   if (!result.success) {
-    console.error(\`Invalid product manifest: \${absolutePath}\`);
+    console.error("Invalid product manifest: " + absolutePath);
     for (const issue of result.errors) {
-      console.error(\`- \${issue.path}: \${issue.message}\`);
+      console.error("- " + issue.path + ": " + issue.message);
     }
     process.exitCode = 1;
     return;
   }
 
   console.log(
-    \`Valid Product Manifest v2: \${result.data.product.slug} (\${result.data.profile})\`,
+    "Valid Product Manifest v2: " + result.data.product.slug + " (" + result.data.profile + ")",
   );
 }
 

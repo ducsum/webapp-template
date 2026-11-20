@@ -112,7 +112,7 @@ export const productManifestSchema = z
       context.addIssue({
         code: "custom",
         path: ["profile"],
-        message: \`Profile must be "\${expectedProfile}" for the enabled platforms.\`,
+        message: "Profile must be \"" + expectedProfile + "\" for the enabled platforms.",
       });
     }
 
@@ -145,7 +145,7 @@ export const productManifestSchema = z
       context.addIssue({
         code: "custom",
         path: ["database"],
-        message: 'Use "postgresql" with "drizzle", or "none" with "none".',
+        message: "Use \"postgresql\" with \"drizzle\", or \"none\" with \"none\".",
       });
     }
 
@@ -156,7 +156,7 @@ export const productManifestSchema = z
       context.addIssue({
         code: "custom",
         path: ["deployment", "target"],
-        message: 'Internal products must use the "private" deployment target.',
+        message: "Internal products must use the \"private\" deployment target.",
       });
     }
 
