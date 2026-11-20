@@ -23,8 +23,9 @@ export function TaskBoard() {
 
   const refresh = useCallback(async () => {
     try {
+      const nextTasks = await api.list();
+      setTasks(nextTasks);
       setError("");
-      setTasks(await api.list());
     } catch {
       setError("Không kết nối được API. Hãy kiểm tra Fastify và NEXT_PUBLIC_API_BASE_URL.");
     } finally {
