@@ -12,8 +12,8 @@ export interface ScaffoldOptions {
 }
 
 export async function scaffoldProduct(options: ScaffoldOptions) {
-  const manifestPath = resolve(options.manifestPath);
-  const outputPath = resolve(options.outputPath);
+  const manifestPath = resolve(repositoryRoot, options.manifestPath);
+  const outputPath = resolve(repositoryRoot, options.outputPath);
   if (outputPath === repositoryRoot || outputPath.startsWith(repositoryRoot + "/")) {
     throw new Error("Output must be outside the template repository.");
   }
