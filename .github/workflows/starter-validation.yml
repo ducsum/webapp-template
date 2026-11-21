@@ -206,7 +206,9 @@ jobs:
       - run: pnpm --filter @template/module-factory typecheck
       - run: pnpm --filter @template/module-factory test
       - run: pnpm --filter @template/product-factory typecheck
+      - run: pnpm --filter @template/product-planning typecheck
       - run: pnpm --filter @template/product-factory test
+      - run: pnpm --filter @template/product-planning test
       - run: pnpm --filter @template/agent-orchestrator typecheck
       - run: pnpm --filter @template/agent-orchestrator test
       - run: pnpm --filter @template/agent-execution typecheck
