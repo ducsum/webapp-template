@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 type ToolCall = { function: { name: string; arguments: Record<string, unknown> } };
 type OllamaMessage = { role: string; content?: string; tool_calls?: ToolCall[] };
@@ -48,9 +48,9 @@ export async function runAgentTask(options: AgentOptions): Promise<AgentResult> 
       toolCalls++; const args = call.function.arguments; let result: string;
       try {
         if (call.function.name === "read_file") {
-          const path = safePath(workspace, String(args.path ?? "")); result = (await readFile(path, "utf8")).slice(0, 30_000);
+          const path = await safePath(workspace, String(args.path ?? "")); result = (await readFile(path, "utf8")).slice(0, 30_000);
         } else if (call.function.name === "write_file") {
-          const path = safePath(workspace, String(args.path ?? "")); await mkdir(dirname(path), { recursive: true }); await writeFile(path, String(args.content ?? ""), "utf8"); result = "Wrote " + relative(workspace, path);
+          const path = await safePath(workspace, String(args.path ?? ""), true); await mkdir(dirname(path), { recursive: true }); await writeFile(path, String(args.content ?? ""), "utf8"); result = "Wrote " + relative(workspace, path);
         } else if (call.function.name === "run_command") {
           const command = String(args.command ?? ""); const commandArgs = Array.isArray(args.args) ? args.args.map(String) : [];
           if (!allowlist.has(command)) throw new Error("Executable is not allowlisted: " + command);
