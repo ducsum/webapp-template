@@ -1,0 +1,100 @@
+name: Performance verification
+
+on:
+  pull_request:
+    paths:
+      - "templates/web-saas/**"
+      - "templates/api-fastify/**"
+      - "packages/**"
+      - "performance/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - ".github/workflows/performance-verification.yml"
+  push:
+    branches: [main]
+    paths:
+      - "templates/web-saas/**"
+      - "templates/api-fastify/**"
+      - "packages/**"
+      - "performance/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - ".github/workflows/performance-verification.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    name: Lighthouse production performance budget
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: templates/web-saas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Configure Chromium for Lighthouse
+        run: echo "CHROME_PATH=$(find ~/.cache/ms-playwright -type f -name chrome | head -n 1)" >> "$GITHUB_ENV"
+      - run: pnpm perf:lighthouse
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-performance-report
+          path: templates/web-saas/test-results/performance/lighthouse/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  k6:
+    name: k6 API smoke-load budget
+    defaults:
+      run:
+        working-directory: templates/api-fastify
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: webapp_template
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d webapp_template"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/webapp_template
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @template/api-fastify db:migrate
+      - run: pnpm --filter @template/api-fastify perf:k6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-api-load-report
+          path: templates/api-fastify/test-results/performance/k6/
+          if-no-files-found: ignore
+          retention-days: 14
