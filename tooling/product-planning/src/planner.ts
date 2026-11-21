@@ -1,4 +1,5 @@
-import { validateProductManifest, type ProductManifest } from "@template/manifest-validator";
+import { validateProductManifest } from "@template/manifest-validator";
+import type { ProductManifest } from "@template/manifest-validator/schema";
 import { productSpecificationSchema, type ProductSpecification } from "./schema.js";
 export interface PlanningProvider { generate(request: string): Promise<string> }
 export interface ProductPlan { specification: Omit<ProductSpecification, "manifest">; manifest: ProductManifest }
