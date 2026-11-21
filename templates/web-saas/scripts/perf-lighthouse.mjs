@@ -21,7 +21,7 @@ try {
   if (!serverReady) throw new Error("Timed out waiting for Next production server");
   const reportPath = resolve(outputDir, "home.json");
   const lighthouse = spawnSync(command, [
-    "dlx", "--yes", "lighthouse@12.8.2", baseUrl,
+    "dlx", "lighthouse@12.8.2", baseUrl,
     "--chrome-flags=--headless --no-sandbox",
     "--only-categories=performance",
     "--output=json", "--output-path=" + reportPath,
