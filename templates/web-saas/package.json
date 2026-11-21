@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "perf:lighthouse": "node scripts/perf-lighthouse.mjs"
   },
   "dependencies": {
     "@template/api-client": "workspace:*",
