@@ -39,6 +39,9 @@ test("crawl routes, capture review screenshots and check accessibility", async (
     visited.add(route);
     const response = await page.goto(route);
     expect(response?.status(), "HTTP status for " + route).toBeLessThan(400);
+    // Wait for the client component effect to finish before screenshots; otherwise
+    // Playwright screenshot caret suppression can mutate inputs during hydration.
+    await expect(page.getByText("Đang tải công việc...")).toHaveCount(0);
 
     const slug = route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home";
     const screenshot = testInfo.outputPath("screenshots", testInfo.project.name, slug + ".png");
