@@ -10,8 +10,8 @@ Create a controlled boundary between natural-language intake and deterministic P
 2. **Planning** — local Ollama proposes goals, users, MVP features, workflows, entities, non-functional requirements, acceptance criteria, assumptions and open questions.
 3. **Validation** — strict Zod schema validates the specification; the existing Product Manifest v2 validator checks profile/platform/backend/database/deployment compatibility. Product name must match between artifacts.
 4. **Artifacts** — write `product-spec.json` and `product.json` to a new output directory.
-5. **Human review** — review scope, assumptions, open questions, security/visibility and exact template/module selections.
-6. **Scaffolding** — only after review, call the existing Product Factory with `product.json`.
+5. **Human review** — review scope, assumptions, open questions, security/visibility and exact template/module selections. Generate an approval record bound to the exact specification, manifest and implementation-plan hashes.
+6. **Scaffolding** — the Product Factory verifies the approval record and all three hashes before creating output. Rejected or stale approvals fail closed.
 
 ## Interactive clarification
 

@@ -8,14 +8,19 @@ function option(args: string[], name: string) {
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (command === "--help" || command === "-h" || !command) {
-    console.log("Product Factory\n\npnpm --filter @template/product-factory create -- --manifest templates/web-saas/product.example.json --out ../workspace-starter");
+    console.log("Product Factory\n\npnpm factory:approve -- --spec ./planning-output/product-spec.json --manifest ./planning-output/product.json --plan ./planning-output/implementation-plan.json --out ./planning-output/approval.json --approved-by \"Your name\"\npnpm factory:create -- --spec ./planning-output/product-spec.json --manifest ./planning-output/product.json --plan ./planning-output/implementation-plan.json --approval ./planning-output/approval.json --out ../workspace-starter");
     return;
   }
   if (command !== "create") throw new Error("Unsupported command: " + command);
   const manifestPath = option(args, "--manifest");
   const outputPath = option(args, "--out");
-  if (!manifestPath || !outputPath) throw new Error("Both --manifest and --out are required.");
-  const result = await scaffoldProduct({ manifestPath, outputPath });
+  const specificationPath = option(args, "--spec");
+  const implementationPlanPath = option(args, "--plan");
+  const approvalPath = option(args, "--approval");
+  if (!manifestPath || !outputPath || !specificationPath || !implementationPlanPath || !approvalPath) {
+    throw new Error("--spec, --manifest, --plan, --approval and --out are required. Create an explicit human approval first.");
+  }
+  const result = await scaffoldProduct({ manifestPath, outputPath, specificationPath, implementationPlanPath, approvalPath });
   console.log(JSON.stringify(result, null, 2));
   console.log("\nNext: cd " + result.outputPath + " && pnpm install && pnpm verify");
 }

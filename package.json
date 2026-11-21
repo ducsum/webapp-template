@@ -9,6 +9,7 @@
     "typecheck:tooling": "pnpm --filter @template/manifest-validator typecheck && pnpm --filter @template/product-factory typecheck && pnpm --filter @template/agent-orchestrator typecheck && pnpm --filter @template/agent-execution typecheck && pnpm --filter @template/module-factory typecheck && pnpm --filter @template/review-dashboard typecheck && pnpm --filter @template/verification-report typecheck && pnpm --filter @template/product-planning typecheck",
     "test:tooling": "pnpm --filter @template/manifest-validator test && pnpm --filter @template/product-factory test && pnpm --filter @template/agent-orchestrator test && pnpm --filter @template/agent-execution test && pnpm --filter @template/module-factory test && pnpm --filter @template/verification-report test && pnpm --filter @template/product-planning test",
     "factory:create": "pnpm --filter @template/product-factory create",
+    "factory:approve": "pnpm --filter @template/product-factory approve",
     "agent:run": "pnpm --filter @template/agent-execution exec tsx src/cli.ts",
     "agent:execute": "pnpm --filter @template/agent-execution exec tsx src/execute-cli.ts",
     "review:start": "pnpm --filter @template/review-dashboard start",
