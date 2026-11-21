@@ -40,6 +40,7 @@ describe("product scaffolder", () => {
     expect(result.applications).toEqual(["apps/web"]);
     await expect(stat(join(outputPath, "apps/web/src/app/page.tsx"))).resolves.toBeDefined();
     await expect(stat(join(outputPath, "packages/contracts/package.json"))).resolves.toBeDefined();
+    await expect(stat(join(outputPath, "tsconfig.base.json"))).resolves.toBeDefined();
     await expect(stat(join(outputPath, "docs/ai/TASKS.md"))).resolves.toBeDefined();
     const product = JSON.parse(await readFile(join(outputPath, "product.json"), "utf8")) as { product: { slug: string } };
     expect(product.product.slug).toBe("workspace-starter");
