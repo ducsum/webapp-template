@@ -7,6 +7,8 @@ const healthLatency = new Trend("health_latency", true);
 const baseUrl = __ENV.API_BASE_URL || "http://127.0.0.1:8080";
 
 export const options = {
+  // k6 summary export only includes configured trend percentiles.
+  summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
   scenarios: {
     health_smoke_load: {
       executor: "constant-vus",
