@@ -3,7 +3,8 @@
 Convert a natural-language brief into reviewable product artifacts before deterministic scaffolding:
 
 - `product-spec.json`: users, problem, prioritized features, workflows, data entities, non-functional requirements, acceptance criteria, assumptions and open questions.
-- `feature-map.json`: product domains and capabilities linked to feature IDs, with validated capability dependencies. This is a capability map, not a sitemap.\n- `product.json`: validated Product Manifest v2 using currently supported template/module IDs and exact versions.
+- `feature-map.json`: product domains and capabilities linked to feature IDs, with validated capability dependencies. This is a capability map, not a sitemap.
+- `product.json`: validated Product Manifest v2 using currently supported template/module IDs and exact versions.
 
 ## Runtime
 
@@ -25,7 +26,11 @@ pnpm factory:create -- --manifest ./planning-output/product.json --out ../genera
 
 Planning never creates application source code, provisions services, writes secrets, creates repositories or invokes scaffolding. Unknown decisions are recorded as assumptions/open questions. The current catalog is authoritative; unsupported product-specific template/module requests are not invented.
 
-## Feature Map contract\n\nThe Feature Map describes what the product can do, organized into domains and capabilities. Every Product Specification feature must belong to exactly one capability. Capability dependencies must resolve and form an acyclic graph. The planner validates these relationships before writing artifacts. It does not describe pages, routes or navigation; those belong in a later Sitemap/IA artifact.\n\n## Interactive clarification
+## Feature Map contract
+
+The Feature Map describes what the product can do, organized into domains and capabilities. Every Product Specification feature must belong to exactly one capability. Capability dependencies must resolve and form an acyclic graph. The planner validates these relationships before writing artifacts. It does not describe pages, routes or navigation; those belong in a later Sitemap/IA artifact.
+
+## Interactive clarification
 
 For briefs with blocking unanswered decisions, use the multi-turn local discovery flow:
 
