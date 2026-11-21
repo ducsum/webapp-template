@@ -16,7 +16,8 @@
     "verification:build": "pnpm --filter @template/verification-report build",
     "verification:aggregate": "pnpm verification:build && node tooling/verification-report/dist/cli.js",
     "planning:run": "pnpm --filter @template/product-planning plan",
-    "planning:clarify": "pnpm --filter @template/product-planning clarify"
+    "planning:clarify": "pnpm --filter @template/product-planning clarify",
+    "planning:tasks": "pnpm --filter @template/product-planning tasks"
   },
   "devDependencies": {
     "typescript": "5.9.3",
