@@ -23,7 +23,7 @@ The executor exposes read/write file tools and an allowlisted, no-shell command 
 
 ## Module factory
 
-Manifest modules accepts module IDs or { "id": "...", "version": "0.1.0" } entries. Supported IDs: auth, rbac, file, notification, audit-log. The resolver checks versions, duplicate selections, platform compatibility and dependencies; the scaffolder copies selected module contracts into packages/modules/.
+Manifest modules uses version-pinned entries such as { "id": "auth", "version": "0.1.0" }. Supported IDs: auth, rbac, file, notification, audit-log. The resolver checks versions, duplicate selections, platform compatibility and dependencies; the scaffolder copies selected module contracts into packages/modules/.
 
 Important: these first module versions are integration contracts and capability metadata, not complete production implementations. Supply and test real identity, policy, object-storage, delivery and audit persistence adapters before enabling them in a production product.
 
