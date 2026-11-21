@@ -147,12 +147,12 @@ function parseTaskCompletion(summary: string, task: PlannedTask): {
   if (results.length !== task.acceptanceCriteria.length) {
     throw new Error("Agent acceptance report does not cover every acceptance criterion.");
   }
-  const normalized = results.map((item) => {
+  const normalized: NonNullable<TaskExecutionRecord["acceptanceCriteria"]> = results.map((item) => {
     if (!isRecord(item) || typeof item.criterion !== "string" ||
         (item.status !== "passed" && item.status !== "failed") || typeof item.evidence !== "string") {
       throw new Error("Agent acceptance report contains an invalid criterion result.");
     }
-    return { criterion: item.criterion, status: item.status, evidence: item.evidence };
+    return { criterion: item.criterion, status: item.status as "passed" | "failed", evidence: item.evidence };
   });
   for (const criterion of task.acceptanceCriteria) {
     const match = normalized.find((item) => item.criterion === criterion);
