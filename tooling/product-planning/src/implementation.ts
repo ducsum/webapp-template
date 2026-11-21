@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { productSpecificationSchema, type ProductSpecification } from "./schema.js";
+import { productSpecificationSchema } from "./schema.js";
+
+const productSpecificationArtifactSchema = productSpecificationSchema.omit({ manifest: true });
+type ProductSpecificationArtifact = z.infer<typeof productSpecificationArtifactSchema>;
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
 const epicSchema = z.object({
@@ -31,7 +34,7 @@ export const implementationPlanSchema = z.object({
 export type ImplementationPlan = z.infer<typeof implementationPlanSchema>;
 export interface ImplementationPlanningProvider { generate(request: string): Promise<string> }
 
-function validateGraph(plan: ImplementationPlan, specification: ProductSpecification): void {
+function validateGraph(plan: ImplementationPlan, specification: ProductSpecificationArtifact): void {
   const epicById = new Map(plan.epics.map((epic) => [epic.id, epic]));
   if (epicById.size !== plan.epics.length) throw new Error("Implementation plan contains duplicate epic IDs.");
   const taskById = new Map(plan.tasks.map((task) => [task.id, task]));
@@ -86,7 +89,7 @@ export async function createImplementationPlan(
     const { generatedAt: _generatedAt, planningModel: _planningModel, ...specificationFields } = rawSpecification as Record<string, unknown>;
     specificationInput = specificationFields;
   }
-  const parsedSpec = productSpecificationSchema.safeParse(specificationInput);
+  const parsedSpec = productSpecificationArtifactSchema.safeParse(specificationInput);
   if (!parsedSpec.success) throw new Error("Product Specification is invalid: " + parsedSpec.error.issues.map((issue) => issue.path.join(".") + ": " + issue.message).join("; "));
   const specification = parsedSpec.data;
   const prompt = [
