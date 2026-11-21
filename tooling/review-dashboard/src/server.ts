@@ -20,6 +20,8 @@ async function load(){
  '<section class="card"><h2>Screenshot desktop / mobile</h2><div class="shots">'+shotItems+'</div></section>'+
  '<section class="grid"><article class="card"><h2>Kiểm thử</h2><pre>'+esc(JSON.stringify(checks,null,2))+'</pre></article><article class="card"><h2>Lỗi / rủi ro</h2><pre>'+esc(JSON.stringify(errors,null,2))+'</pre></article></section>'+
  '<section class="card"><h2>Quyết định</h2><p class="muted">Approve chỉ ghi nhận phê duyệt review. Production deployment vẫn phải qua pipeline approval riêng.</p><button class="approve" id="approve">Approve</button> <button class="reject" id="reject">Reject</button><p id="decision"></p></section>';
+ const approveButton=document.querySelector('#approve');
+ if(!verification || verification.qualityGate?.status!=='passed' || verification.qualityGate?.failedChecks!==0){approveButton.disabled=true;approveButton.title='Unified quality gate must pass before approval.';}
  for(const [id,decision] of [['approve','approved'],['reject','rejected']]) document.querySelector('#'+id).onclick=async()=>{
   const reason=decision==='rejected'?prompt('Lý do từ chối?')??'Rejected by reviewer':'Approved by reviewer';
   const result=await fetch('/api/decision',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({decision,reason,commit:d.commit??null})});
@@ -39,7 +41,23 @@ const server = createServer(async (req,res) => {
       res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify(review));return;
     }
     if (req.method === "GET" && url.pathname.startsWith("/artifacts/")) { const name=decodeURIComponent(url.pathname.slice(11));const path=resolve(root,name);if(path!==root&&!path.startsWith(root+sep)){res.writeHead(403);res.end();return;}const data=await readFile(path);res.writeHead(200,{"content-type":mime[extname(path)]??"application/octet-stream","x-content-type-options":"nosniff"});res.end(data);return; }
-    if (req.method === "POST" && url.pathname === "/api/decision") { let body="";for await(const chunk of req)body+=chunk.toString();if(body.length>8000){res.writeHead(413);res.end();return;}const value=JSON.parse(body) as {decision?:string;reason?:string;commit?:string|null};if(!["approved","rejected"].includes(value.decision??"")){res.writeHead(400);res.end("Invalid decision");return;}await writeFile(resolve(root,"decision.json"),JSON.stringify({...value,decidedAt:new Date().toISOString()},null,2));res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({ok:true}));return;}
+    if (req.method === "POST" && url.pathname === "/api/decision") {
+      let body="";for await(const chunk of req)body+=chunk.toString();
+      if(body.length>8000){res.writeHead(413);res.end();return;}
+      const value=JSON.parse(body) as {decision?:string;reason?:string;commit?:string|null};
+      if(!["approved","rejected"].includes(value.decision??"")){res.writeHead(400);res.end("Invalid decision");return;}
+      if(value.decision==="approved"){
+        const review=JSON.parse(await readFile(resolve(root,"review.json"),"utf8"));
+        let verification;
+        try { verification=JSON.parse(await readFile(resolve(root,"verification.json"),"utf8")); }
+        catch { res.writeHead(409);res.end("Unified verification report is required before approval");return; }
+        if(verification.qualityGate?.status!=="passed"||verification.qualityGate?.failedChecks!==0||verification.commit!==review.commit||value.commit!==review.commit){
+          res.writeHead(409);res.end("Approval blocked: quality gate failed or report commit does not match review commit");return;
+        }
+      }
+      await writeFile(resolve(root,"decision.json"),JSON.stringify({...value,decidedAt:new Date().toISOString()},null,2));
+      res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({ok:true}));return;
+    }
     res.writeHead(404);res.end("Not found");
   } catch(error){res.writeHead(500,{"content-type":"text/plain"});res.end(error instanceof Error?error.message:"Server error");}
 });
