@@ -12,7 +12,7 @@ const artifactRoot = process.env.FACTORY_ACCEPTANCE_ARTIFACTS
 const results = [];
 
 function run(args, cwd, label) {
-  console.log("\\n[generated-product] " + label);
+  console.log("[generated-product] " + label);
   const result = spawnSync(pnpm, args, {
     cwd,
     env: { ...process.env, CI: "true", NEXT_TELEMETRY_DISABLED: "1" },
@@ -65,7 +65,7 @@ try {
     };
     const manifestPath = join(tempRoot, profile.name + ".product.json");
     const outputPath = join(tempRoot, profile.name + "-product");
-    await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "");
 
     const startedAt = Date.now();
     run(["--filter", "@template/product-factory", "exec", "tsx", "src/cli.ts", "create",
@@ -84,7 +84,7 @@ try {
       lockfile: "generated-and-frozen",
       durationMs: Date.now() - startedAt
     });
-    await writeFile(join(artifactRoot, profile.name + ".json"), JSON.stringify(results.at(-1), null, 2) + "\\n");
+    await writeFile(join(artifactRoot, profile.name + ".json"), JSON.stringify(results.at(-1), null, 2) + "");
   }
 
   const summary = {
@@ -94,8 +94,8 @@ try {
     commit: process.env.GITHUB_SHA ?? null,
     profiles: results
   };
-  await writeFile(join(artifactRoot, "summary.json"), JSON.stringify(summary, null, 2) + "\\n");
-  console.log("\\nAll generated product profiles passed.");
+  await writeFile(join(artifactRoot, "summary.json"), JSON.stringify(summary, null, 2) + "");
+  console.log("All generated product profiles passed.");
 } catch (error) {
   const summary = {
     schemaVersion: 1,
@@ -106,7 +106,7 @@ try {
     error: error instanceof Error ? error.message : String(error)
   };
   await mkdir(artifactRoot, { recursive: true });
-  await writeFile(join(artifactRoot, "summary.json"), JSON.stringify(summary, null, 2) + "\\n");
+  await writeFile(join(artifactRoot, "summary.json"), JSON.stringify(summary, null, 2) + "");
   throw error;
 } finally {
   await rm(tempRoot, { recursive: true, force: true });
