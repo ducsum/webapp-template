@@ -75,6 +75,9 @@ try {
     run(["install", "--lockfile-only"], outputPath, profile.name + ": resolve and write pnpm-lock.yaml");
     await readFile(join(outputPath, "pnpm-lock.yaml"), "utf8");
     run(["install", "--frozen-lockfile"], outputPath, profile.name + ": frozen dependency installation");
+    if (profile.backend.mode === "api-service") {
+      run(["--filter", "@template/api-fastify", "db:migrate"], outputPath, profile.name + ": PostgreSQL migrations");
+    }
     run(["verify"], outputPath, profile.name + ": generated product verification");
 
     results.push({
