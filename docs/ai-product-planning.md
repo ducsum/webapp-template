@@ -14,7 +14,11 @@ Create a controlled boundary between natural-language intake and deterministic P
 6. **Human review** — review scope, assumptions, open questions, Feature Map, User Flows, security/visibility and exact template/module selections. Generate an approval record bound to the exact specification, manifest and implementation-plan hashes.
 7. **Scaffolding** — the Product Factory verifies the approval record and all three hashes before creating output. Rejected or stale approvals fail closed.
 
-## User Flows\n\nUser Flows describe actor/system interactions to achieve user goals. Each flow contains a trigger, preconditions, ordered main steps, alternate branches, failure/recovery paths, postconditions and success criteria. Steps link to Product Specification feature IDs; every must-have feature must appear in at least one step. The User Flows are embedded in `product-spec.json` for approval-hash coverage and also emitted as `user-flows.json` for focused review. They do not define pages or navigation.\n\n## Feature Map vs Sitemap
+## User Flows
+
+User Flows describe actor/system interactions to achieve user goals. Each flow contains a trigger, preconditions, ordered main steps, alternate branches, failure/recovery paths, postconditions and success criteria. Steps link to Product Specification feature IDs; every must-have feature must appear in at least one step. The User Flows are embedded in `product-spec.json` for approval-hash coverage and also emitted as `user-flows.json` for focused review. They do not define pages or navigation.
+
+## Feature Map vs Sitemap
 
 The Feature Map describes product capabilities: domains, capabilities, the features each capability delivers, and dependencies between capabilities. It answers what the product can do. A Sitemap describes information architecture: pages, route hierarchy and navigation. It answers what screens exist and how users move between them. A capability may appear on multiple pages, so the two artifacts are not interchangeable. Sitemap generation is a later planning increment.
 
