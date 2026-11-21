@@ -11,7 +11,7 @@ async function load(){
  const r=await fetch('/api/review');
  if(!r.ok){app.textContent='Không đọc được review.json trong thư mục artifacts.';return}
  const d=await r.json();
- const routes=d.sitemap??[],shots=d.screenshots??[],checks=d.checks??[],errors=d.errors??[];
+ const routes=d.sitemap??[],shots=d.screenshots??[],checks=d.checks??[],errors=d.errors??[],verification=d.verification??null;
  const routeItems=routes.map(x=>'<li><b>'+esc(x.path??x)+'</b> <span class="muted">'+esc(x.access??'')+'</span></li>').join('')||'<li>Chưa có dữ liệu</li>';
  const shotItems=shots.map(x=>'<figure><figcaption>'+esc(x.viewport??x.label??'Screenshot')+'</figcaption><img loading="lazy" src="/artifacts/'+encodeURIComponent(x.file??x.path)+'" alt="'+esc(x.label??'Review screenshot')+'"></figure>').join('')||'<p>Chưa có screenshot.</p>';
  app.innerHTML='<section class="grid"><article class="card"><h2>Trạng thái</h2><b>'+esc(d.status??'Chờ review')+'</b><p class="muted">Commit: '+esc(d.commit??'—')+'</p></article><article class="card"><h2>Verification</h2><b>'+checks.filter(x=>x.status==='passed').length+'/'+checks.length+' passed</b><p class="muted">'+errors.length+' lỗi được ghi nhận</p></article></section>'+
