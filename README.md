@@ -34,14 +34,25 @@ This reference slice is for development validation, not production-secured use.
 
 ## Product generation
 
-Product configuration is declared in a versioned `product.json` manifest. The first executable factory component is the manifest validator:
+Product configuration is declared in a versioned `product.json` manifest. Validate manifests with:
 
 ```bash
 pnpm --filter @template/manifest-validator validate:examples
 pnpm --filter @template/manifest-validator validate --manifest ./path/to/product.json
 ```
 
-The AI Product Planning Engine turns a natural-language brief into a structured Product Specification and validated Product Manifest v2. It uses local Ollama by default; planning does not create files or invoke the scaffolder until you explicitly run the separate factory command. See [AI Product Planning](docs/ai-product-planning.md) and [Scaffolder v1](docs/scaffolder-v1.md).
+The AI Product Planning Engine turns a natural-language brief into a structured Product Specification and validated Product Manifest v2. It uses local Ollama by default. Generate an implementation plan, review the exact planning artifacts, record an explicit approval, then scaffold:
+
+```bash
+pnpm planning:run -- plan --request ./brief.md --out ./planning-output
+pnpm planning:tasks -- --spec ./planning-output/product-spec.json --out ./planning-output/implementation-plan.json
+
+pnpm factory:approve -- --spec ./planning-output/product-spec.json --manifest ./planning-output/product.json --plan ./planning-output/implementation-plan.json --out ./planning-output/approval.json --approved-by "Product owner"
+
+pnpm factory:create -- --spec ./planning-output/product-spec.json --manifest ./planning-output/product.json --plan ./planning-output/implementation-plan.json --approval ./planning-output/approval.json --out ../generated-product
+```
+
+The approval is a local, auditable operator decision bound to the SHA-256 hashes of the reviewed files. It detects stale planning artifacts but is **not** cryptographic identity verification or a tamper-proof authorization service. See [AI Product Planning](docs/ai-product-planning.md), [Scaffolder v1](docs/scaffolder-v1.md), and [Human approval before scaffolding](tooling/product-factory/README.md).
 
 ## Repository map
 
@@ -62,4 +73,6 @@ Read `AGENTS.md` and relevant architecture/template docs before changing code. I
 
 ## Current status
 
-The Task vertical slice is implemented on the starter feature branch. The manifest validator is the first code-factory increment. The current draft starter PR still requires exact-commit CI validation, a committed workspace lockfile and physical Android/iOS smoke tests. No starter is production-ready until its security, tests, deployment and runtime acceptance criteria are met.
+The repository now has a working local planning-to-scaffolding path and CI acceptance coverage for generated Web, Mobile (Expo + Fastify), and Web + Mobile products. CI verifies frozen-lockfile installation and the generated products' profile-specific checks. The Web/API pipelines also include browser/accessibility, Lighthouse and k6 verification.
+
+This is a **validated development foundation, not a turnkey production platform**. Authentication provider integration, production file/object storage, database backup/restore policy, immutable template/module releases, and physical iOS/Android device acceptance remain explicit follow-up decisions or release gates. See [Template readiness and release gates](docs/template-readiness.md) before using a generated product with real users or sensitive data.

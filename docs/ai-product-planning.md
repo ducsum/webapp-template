@@ -10,8 +10,9 @@ Create a controlled boundary between natural-language intake and deterministic P
 2. **Planning** — local Ollama proposes goals, users, MVP features, workflows, entities, non-functional requirements, acceptance criteria, assumptions and open questions.
 3. **Validation** — strict Zod schema validates the specification; the existing Product Manifest v2 validator checks profile/platform/backend/database/deployment compatibility. Product name must match between artifacts.
 4. **Artifacts** — write `product-spec.json` and `product.json` to a new output directory.
-5. **Human review** — review scope, assumptions, open questions, security/visibility and exact template/module selections. Generate an approval record bound to the exact specification, manifest and implementation-plan hashes.
-6. **Scaffolding** — the Product Factory verifies the approval record and all three hashes before creating output. Rejected or stale approvals fail closed.
+5. **Task planning** — `pnpm planning:tasks` creates an implementation plan from the approved Product Specification.
+6. **Human review** — review scope, assumptions, open questions, security/visibility and exact template/module selections. Generate an approval record bound to the exact specification, manifest and implementation-plan hashes.
+7. **Scaffolding** — the Product Factory verifies the approval record and all three hashes before creating output. Rejected or stale approvals fail closed.
 
 ## Interactive clarification
 
@@ -37,7 +38,11 @@ Default endpoint: `http://127.0.0.1:11434/api/chat`; default model: `qwen2.5-cod
 - Model output is untrusted; it cannot run tools, invoke factory commands or write files beyond planner artifacts.
 - Invalid output fails closed; no automatic repair or silent fallback.
 - Human review is required before the separate scaffolder command.
+- The approval artifact binds the exact reviewed files by SHA-256. It is an auditable local decision record, not cryptographic identity verification or a tamper-proof authorization service.
 
 ## Deferred
 
-No interactive chat UI, cloud provider, database persistence, GitHub repository creation, agent execution, implementation-task generation or autonomous scaffolding.
+- Interactive planning chat UI and persistent planning database.
+- GitHub repository creation, agent execution and workflow orchestration (owned by the separate AI Harness).
+- Immutable remote template/module releases and content-digest resolution.
+- Autonomous scaffolding or deployment.
