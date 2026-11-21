@@ -7,9 +7,10 @@ on:
       - "templates/expo-mobile/**"
       - "templates/api-fastify/**"
       - "packages/**"
+      - "modules/**"
       - "tooling/**"
-      - "docs/product-manifest.md"
-      - "docs/scaffolder-v1.md"
+      - "verification/**"
+      - "docs/**"
       - "package.json"
       - "pnpm-workspace.yaml"
       - "tsconfig.base.json"
@@ -19,14 +20,16 @@ on:
       - main
       - feat/web-expo-starter-foundations
       - feat/product-manifest-validator
+      - feat/ai-first-product-factory
     paths:
       - "templates/web-saas/**"
       - "templates/expo-mobile/**"
       - "templates/api-fastify/**"
       - "packages/**"
+      - "modules/**"
       - "tooling/**"
-      - "docs/product-manifest.md"
-      - "docs/scaffolder-v1.md"
+      - "verification/**"
+      - "docs/**"
       - "package.json"
       - "pnpm-workspace.yaml"
       - "tsconfig.base.json"
@@ -38,7 +41,7 @@ permissions:
 jobs:
   web:
     name: Validate Next.js starter
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: templates/web-saas
@@ -55,9 +58,36 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
 
+  web-e2e:
+    name: Browser, visual and accessibility verification
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: templates/web-saas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-review-evidence
+          path: |
+            templates/web-saas/test-results/
+            templates/web-saas/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
   mobile:
     name: Validate Expo starter
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: templates/expo-mobile
@@ -75,7 +105,7 @@ jobs:
 
   shared:
     name: Validate shared packages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -90,7 +120,7 @@ jobs:
 
   api:
     name: Validate Fastify API and PostgreSQL
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17-alpine
@@ -122,9 +152,9 @@ jobs:
       - run: pnpm --filter @template/api-fastify test
       - run: pnpm --filter @template/api-fastify build
 
-  manifest:
-    name: Validate product manifests and factory tooling
-    runs-on: ubuntu-latest
+  tooling:
+    name: Validate manifest, factory, agent and review tooling
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -137,3 +167,12 @@ jobs:
       - run: pnpm --filter @template/manifest-validator typecheck
       - run: pnpm --filter @template/manifest-validator test
       - run: pnpm --filter @template/manifest-validator validate:examples
+      - run: pnpm --filter @template/module-factory typecheck
+      - run: pnpm --filter @template/module-factory test
+      - run: pnpm --filter @template/product-factory typecheck
+      - run: pnpm --filter @template/product-factory test
+      - run: pnpm --filter @template/agent-orchestrator typecheck
+      - run: pnpm --filter @template/agent-orchestrator test
+      - run: pnpm --filter @template/agent-execution typecheck
+      - run: pnpm --filter @template/agent-execution test
+      - run: pnpm --filter @template/review-dashboard typecheck
