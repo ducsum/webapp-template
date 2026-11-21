@@ -5,6 +5,7 @@ import { stdin, stdout } from "node:process";
 import { createClarificationQuestions, type ClarificationTurn } from "./clarification.js";
 import { OllamaPlanningProvider } from "./ollama.js";
 import { createProductPlan } from "./planner.js";
+import { createImplementationPlan } from "./implementation.js";
 
 function option(args: string[], name: string) {
   const index = args.indexOf(name);
@@ -46,6 +47,17 @@ async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === "--help" || command === "-h") {
     console.log("AI Product Planning\n\npnpm planning:run -- plan --request ./brief.md --out ./planning-output\npnpm planning:clarify -- --request ./brief.md --out ./planning-output [--max-turns 5]\n\nUses local Ollama. Set OLLAMA_HOST and OLLAMA_MODEL to override defaults.");
+    return;
+  }
+  if (command === "tasks") {
+    const specificationPath = option(args, "--spec");
+    const outputPath = option(args, "--out");
+    if (!specificationPath || !outputPath) throw new Error("Both --spec and --out are required for task generation.");
+    const specification = JSON.parse(await readFile(resolve(specificationPath), "utf8")) as unknown;
+    const plan = await createImplementationPlan(specification, new OllamaPlanningProvider());
+    const destination = resolve(outputPath);
+    await writeFile(destination, JSON.stringify(plan, null, 2) + "\\n", { flag: "wx" });
+    console.log(JSON.stringify({ status: "validated", outputPath: destination, epics: plan.epics.length, tasks: plan.tasks.length, executionOrder: plan.executionOrder }, null, 2));
     return;
   }
   if (command !== "plan" && command !== "clarify") throw new Error("Unsupported command: " + command);
