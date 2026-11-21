@@ -63,10 +63,12 @@ try {
 
   const raw = JSON.parse(await readFile(summaryPath, "utf8"));
   const metrics = raw.metrics ?? {};
-  const failed = metrics.http_req_failed?.values ?? {};
-  const duration = metrics.http_req_duration?.values ?? {};
+  // k6 --summary-export emits flattened metric values (rate, p(95), p(99)),
+  // not the nested "values" object used by handleSummary().
+  const failed = metrics.http_req_failed ?? {};
+  const duration = metrics.http_req_duration ?? {};
   const checks = [
-    { name: "http_req_failed_rate", actual: failed.rate ?? null, limit: budget.k6.httpReqFailedRateMax, passed: typeof failed.rate === "number" && failed.rate < budget.k6.httpReqFailedRateMax },
+    { name: "http_req_failed_rate", actual: failed.rate ?? failed.value ?? null, limit: budget.k6.httpReqFailedRateMax, passed: typeof (failed.rate ?? failed.value) === "number" && (failed.rate ?? failed.value) < budget.k6.httpReqFailedRateMax },
     { name: "http_req_duration_p95_ms", actual: duration["p(95)"] ?? null, limit: budget.k6.httpReqDurationP95MsMax, passed: typeof duration["p(95)"] === "number" && duration["p(95)"] < budget.k6.httpReqDurationP95MsMax },
     { name: "http_req_duration_p99_ms", actual: duration["p(99)"] ?? null, limit: budget.k6.httpReqDurationP99MsMax, passed: typeof duration["p(99)"] === "number" && duration["p(99)"] < budget.k6.httpReqDurationP99MsMax }
   ];
@@ -76,7 +78,7 @@ try {
     target: "GET /health",
     budget: budget.k6,
     metrics: {
-      httpReqFailedRate: failed.rate ?? null,
+      httpReqFailedRate: failed.rate ?? failed.value ?? null,
       httpReqDurationP95Ms: duration["p(95)"] ?? null,
       httpReqDurationP99Ms: duration["p(99)"] ?? null
     },
