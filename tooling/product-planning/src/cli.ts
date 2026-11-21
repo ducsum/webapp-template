@@ -46,7 +46,7 @@ async function writeArtifacts(outputPath: string, plan: Awaited<ReturnType<typeo
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === "--help" || command === "-h") {
-    console.log("AI Product Planning\n\npnpm planning:run -- plan --request ./brief.md --out ./planning-output\npnpm planning:clarify -- --request ./brief.md --out ./planning-output [--max-turns 5]\n\nUses local Ollama. Set OLLAMA_HOST and OLLAMA_MODEL to override defaults.");
+    console.log("AI Product Planning\n\npnpm planning:run -- plan --request ./brief.md --out ./planning-output\npnpm planning:clarify -- --request ./brief.md --out ./planning-output [--max-turns 5]\npnpm planning:tasks -- --spec ./planning-output/product-spec.json --out ./planning-output/implementation-plan.json\n\nUses local Ollama. Set OLLAMA_HOST and OLLAMA_MODEL to override defaults.");
     return;
   }
   if (command === "tasks") {
@@ -56,7 +56,7 @@ async function main() {
     const specification = JSON.parse(await readFile(resolve(specificationPath), "utf8")) as unknown;
     const plan = await createImplementationPlan(specification, new OllamaPlanningProvider());
     const destination = resolve(outputPath);
-    await writeFile(destination, JSON.stringify(plan, null, 2) + "\\n", { flag: "wx" });
+    await writeFile(destination, JSON.stringify(plan, null, 2) + "\n", { flag: "wx" });
     console.log(JSON.stringify({ status: "validated", outputPath: destination, epics: plan.epics.length, tasks: plan.tasks.length, executionOrder: plan.executionOrder }, null, 2));
     return;
   }
