@@ -2,14 +2,17 @@
   "name": "@template/web-saas",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22.0.0" },
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
     "@template/api-client": "workspace:*",
