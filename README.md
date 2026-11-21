@@ -20,28 +20,28 @@ Read [System Architecture v2](docs/system-architecture-v2.md) for the current di
 - **Database:** PostgreSQL + Drizzle ORM + SQL migrations.
 - **Contracts:** Zod schemas and inferred DTOs shared by clients and API.
 - **Testing:** Vitest, Playwright for web E2E, and Expo/native smoke tests.
-- **Tooling:** pnpm workspace; add Turborepo when generated products need task orchestration.
+- **Tooling:** pnpm workspace; deterministic manifest validation and scaffolding.
 
 ## First vertical slice: Task
 
-The repository now contains a reference Task workflow:
-- `templates/web-saas` — Next.js UI to create, list and update tasks.
-- `templates/expo-mobile` — Expo UI using the same Task API.
+The repository contains a reference Task workflow:
+- `templates/web-saas` — Next.js UI.
+- `templates/expo-mobile` — Expo UI.
 - `templates/api-fastify` — Fastify REST API backed by PostgreSQL and Drizzle.
 - `packages/contracts`, `packages/domain`, `packages/api-client` — shared validation, business rules and HTTP client.
 
-See [Shared Packages](docs/shared-packages.md) and [API setup](templates/api-fastify/README.md). This is a development reference, not a production-secured service.
+This reference slice is for development validation, not production-secured use.
 
-## Template catalog
+## Product generation
 
-Initial priority:
-1. `web-saas` — browser-first SaaS starter.
-2. `expo-mobile` — native mobile starter.
-3. `api-fastify` — reusable backend API starter.
-4. `universal-product` — separate Next.js + Expo apps with shared packages and API.
-5. Specialized templates after the foundations are validated.
+Product configuration is declared in a versioned `product.json` manifest. The first executable factory component is the manifest validator:
 
-See [Template Catalog](docs/template-catalog.md).
+```bash
+pnpm --filter @template/manifest-validator validate:examples
+pnpm --filter @template/manifest-validator validate --manifest ./path/to/product.json
+```
+
+The validator checks Product Manifest v2 before a future scaffolder resolves pinned template/module sources and creates an independent product. See [Scaffolder v1](docs/scaffolder-v1.md).
 
 ## Repository map
 
@@ -50,15 +50,11 @@ webapp-template/
 ├── templates/       # Web, Expo and API starters
 ├── modules/         # Optional capabilities with explicit contracts
 ├── packages/        # Shared platform-neutral code
-├── tooling/         # Scaffolder and manifest validator
-├── examples/        # Reference products
+├── tooling/         # Manifest validator and scaffolder
+├── examples/        # Reference products and manifests
 ├── docs/            # Architecture, contracts and implementation plans
 └── .github/         # CI and release checks
 ```
-
-## Product generation
-
-A validated `product.json` selects product identity, platform profile, pinned template/module versions, backend/database profile, branding, deployment visibility and required capabilities. The scaffolder will validate the manifest, resolve immutable sources, generate only selected components, run checks and record provenance. It must never write secrets into manifests or generated source.
 
 ## Engineering rules for AI agents
 
@@ -66,4 +62,4 @@ Read `AGENTS.md` and relevant architecture/template docs before changing code. I
 
 ## Current status
 
-The first shared Task vertical slice has been implemented in the current draft PR. Exact-commit CI, lockfile generation and physical-device validation remain outstanding. No starter should be described as production-ready until its security, tests, deployment and runtime acceptance criteria are met.
+The Task vertical slice is implemented on the starter feature branch. The manifest validator is the first code-factory increment. The current draft starter PR still requires exact-commit CI validation, a committed workspace lockfile and physical Android/iOS smoke tests. No starter is production-ready until its security, tests, deployment and runtime acceptance criteria are met.
