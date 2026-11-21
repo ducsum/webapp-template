@@ -86,11 +86,11 @@ jobs:
             ${{ runner.os }}-pnpm-
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      - run: pnpm verify
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: web-review-evidence
+          name: web-verification-evidence
           path: |
             templates/web-saas/test-results/
             templates/web-saas/playwright-report/
