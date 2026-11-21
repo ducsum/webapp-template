@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 type ToolCall = { function: { name: string; arguments: Record<string, unknown> } };
-type OllamaMessage = { role: string; content?: string; tool_calls?: ToolCall[] };
+type OllamaMessage = { role: string; content?: string; tool_name?: string; tool_calls?: ToolCall[] };
 export interface AgentOptions { taskFile: string; workspace: string; model?: string; ollamaUrl?: string; maxSteps?: number; commandAllowlist?: readonly string[]; onStep?: (step: number, message: string) => void }
 export interface AgentResult { steps: number; summary: string; toolCalls: number }
 const tools = [
@@ -87,7 +87,7 @@ export async function runAgentTask(options: AgentOptions): Promise<AgentResult> 
           result = await run(command, commandArgs, workspace);
         } else throw new Error("Unknown tool: " + call.function.name);
       } catch (error) { result = "TOOL_ERROR: " + (error instanceof Error ? error.message : String(error)); }
-      messages.push({ role: "tool", content: result });
+      messages.push({ role: "tool", tool_name: call.function.name, content: result });
     }
   }
   throw new Error("Agent reached maxSteps=" + maxSteps + " without completing the task.");
