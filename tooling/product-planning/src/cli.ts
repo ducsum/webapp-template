@@ -26,6 +26,7 @@ async function writeArtifacts(outputPath: string, plan: Awaited<ReturnType<typeo
       planningModel: process.env.OLLAMA_MODEL ?? "qwen2.5-coder:14b"
     }, null, 2) + "\n", { flag: "wx" });
     await writeFile(resolve(destination, "feature-map.json"), JSON.stringify({ productName: plan.specification.productName, ...plan.specification.featureMap }, null, 2) + "\n", { flag: "wx" });
+    await writeFile(resolve(destination, "user-flows.json"), JSON.stringify({ productName: plan.specification.productName, ...plan.specification.userFlows }, null, 2) + "\n", { flag: "wx" });
     await writeFile(resolve(destination, "product.json"), JSON.stringify(plan.manifest, null, 2) + "\n", { flag: "wx" });
     if (history) await writeFile(resolve(destination, "clarification.json"), JSON.stringify({
       schemaVersion: 1,
@@ -40,9 +41,10 @@ async function writeArtifacts(outputPath: string, plan: Awaited<ReturnType<typeo
     outputPath: destination,
     specification: "product-spec.json",
     featureMap: "feature-map.json",
+    userFlows: "user-flows.json",
     manifest: "product.json",
     ...(history ? { clarification: "clarification.json", clarificationTurns: history.length } : {}),
-    next: "Review the Product Specification, Feature Map and manifest. Planning never invokes scaffolding automatically."
+    next: "Review the Product Specification, Feature Map, User Flows and manifest. Planning never invokes scaffolding automatically."
   }, null, 2));
 }
 async function main() {
