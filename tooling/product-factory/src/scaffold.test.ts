@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { scaffoldProduct } from "./scaffold.js";
+import { scaffoldProduct, shouldCopyTemplateEntry } from "./scaffold.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const temporaryDirectories: string[] = [];
@@ -21,6 +21,15 @@ afterEach(async () => {
 });
 
 describe("product scaffolder", () => {
+  it("excludes repository-only build and test artifacts from copied templates", () => {
+    const root = join(repositoryRoot, "templates/web-saas");
+    expect(shouldCopyTemplateEntry(root, join(root, "src/app/page.tsx"))).toBe(true);
+    expect(shouldCopyTemplateEntry(root, join(root, "node_modules/next/package.json"))).toBe(false);
+    expect(shouldCopyTemplateEntry(root, join(root, ".next/server/app.js"))).toBe(false);
+    expect(shouldCopyTemplateEntry(root, join(root, "test-results/review.json"))).toBe(false);
+    expect(shouldCopyTemplateEntry(root, join(root, "product.example.json"))).toBe(false);
+  });
+
   it("generates an independent web product and AI context", async () => {
     const outputPath = await createOutput();
     const result = await scaffoldProduct({
@@ -47,8 +56,10 @@ describe("product scaffolder", () => {
     const result = await scaffoldProduct({ manifestPath, outputPath });
     expect(result.modules.map((module) => module.id)).toEqual(["audit-log", "auth", "file", "notification", "rbac"]);
     await expect(stat(join(outputPath, "packages/modules/auth/index.ts"))).resolves.toBeDefined();
-    const provenance = JSON.parse(await readFile(join(outputPath, "FACTORY-PROVENANCE.json"), "utf8")) as { modules: Array<{ id: string }> };
+    const provenance = JSON.parse(await readFile(join(outputPath, "FACTORY-PROVENANCE.json"), "utf8")) as { modules: Array<{ id: string }>; manifestSha256: string; generatorVersion: string };
     expect(provenance.modules).toHaveLength(5);
+    expect(provenance.manifestSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(provenance.generatorVersion).toBe("0.1.0");
   });
 
   it("composes web, Expo and Fastify for a web-mobile product", async () => {
