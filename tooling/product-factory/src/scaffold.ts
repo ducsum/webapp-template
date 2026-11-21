@@ -1,6 +1,6 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateProductManifest } from "@template/manifest-validator";
 import { resolveModules, type ModuleSelection } from "@template/module-factory";
@@ -26,7 +26,8 @@ export function shouldCopyTemplateEntry(sourceRoot: string, candidatePath: strin
 export async function scaffoldProduct(options: ScaffoldOptions) {
   const manifestPath = resolve(repositoryRoot, options.manifestPath);
   const outputPath = resolve(repositoryRoot, options.outputPath);
-  if (outputPath === repositoryRoot || outputPath.startsWith(repositoryRoot + "/")) throw new Error("Output must be outside the template repository.");
+  const outputRelative = relative(repositoryRoot, outputPath);
+  if (outputRelative === "" || (!outputRelative.startsWith(".." + sep) && outputRelative !== ".." && !isAbsolute(outputRelative))) throw new Error("Output must be outside the template repository.");
   validateTemplateCatalog();
   const manifestSource = await readFile(manifestPath, "utf8");
   const manifestSha256 = createHash("sha256").update(manifestSource).digest("hex");
@@ -82,7 +83,7 @@ export async function scaffoldProduct(options: ScaffoldOptions) {
     await writeFile(join(outputPath, "AGENTS.md"), ["# Project Agent Rules", "", "Read docs/ai/TASKS.md first, then only the relevant route, domain and API contracts.", "Use strict TypeScript, validate untrusted inputs, enforce authorization server-side and add regression tests.", "Do not rewrite template foundations for product-specific features. Keep comments limited to non-obvious decisions.", "Run pnpm verify before reporting completion. Never claim a check passed unless it ran.", ""].join("\n"));
     await mkdir(join(outputPath, "docs", "ai"), { recursive: true });
     await writeFile(join(outputPath, "docs", "ai", "TASKS.md"), ["# AI Task Ledger", "", "## Current task", "Project bootstrap and first product-specific vertical slice.", "", "## Status", "Generated from the pinned template. No product-specific implementation has started.", "", "## Next action", "Read product.json, inspect the selected apps and define acceptance criteria before implementing features.", ""].join("\n"));
-    await writeFile(join(outputPath, "docs", "ai", "OVERVIEW.md"), ["# Architecture Overview", "", "Product profile: " + manifest.profile, "Enabled applications: " + appTargets.map(([, target]) => target).join(", "), "Shared packages: " + sharedPackages.join(", "), "Selected modules: " + (modules.map((module) => module.id + "@" + module.version).join(", ") || "none"), "Backend: " + manifest.backend.framework, "Persistence: " + manifest.database.provider + " / " + manifest.database.orm, "", "Selected modules currently provide versioned integration contracts and capability metadata. They are not turnkey security or storage implementations; configure production adapters before enabling them."].join("\n") + "\n");
+    await writeFile(join(outputPath, "docs", "ai", "OVERVIEW.md"), ["# Architecture Overview", "", "Product profile: " + manifest.profile, "Enabled applications: " + appTargets.map(([, target]) => target).join(", "), "Shared packages: " + template.sharedPackages.join(", "), "Selected modules: " + (modules.map((module) => module.id + "@" + module.version).join(", ") || "none"), "Backend: " + manifest.backend.framework, "Persistence: " + manifest.database.provider + " / " + manifest.database.orm, "", "Selected modules currently provide versioned integration contracts and capability metadata. They are not turnkey security or storage implementations; configure production adapters before enabling them."].join("\n") + "\n");
     await writeFile(join(outputPath, "docs/ai/ROUTES.md"), "# Route and Screen Inventory\n\nPopulate this file as routes and screens are implemented. Record access requirements and acceptance tests.\n");
     await writeFile(join(outputPath, "docs/ai/DATA-MODEL.md"), "# Data Model\n\nRecord entities, relations, tenant boundaries, authorization rules and migration ownership here.\n");
   } catch (error) { await rm(outputPath, { recursive: true, force: true }); throw error; }
