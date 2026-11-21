@@ -128,7 +128,7 @@ function taskInstructions(plan: ExecutionPlan, task: PlannedTask): string {
     "- Do not deploy, publish, push, or modify secrets.",
     "- If blocked, do not claim success.",
     "- Your final response MUST be one raw JSON object, without Markdown fences, with this exact shape:",
-    '{"status":"completed"|"blocked","summary":"...","acceptanceCriteria":[{"criterion":"copy the exact criterion","status":"passed"|"failed","evidence":"test or concrete evidence"}]}',
+    '{"status":"completed","summary":"...","acceptanceCriteria":[{"criterion":"copy the exact criterion","status":"passed","evidence":"test or concrete evidence"}]} (If blocked, use status=blocked and explain the blocker.)',
     "- Include one result for every acceptance criterion, preserving its exact text. Use status=completed only when every criterion is passed."
   ].join("\n");
 }
@@ -167,6 +167,7 @@ function parseTaskCompletion(summary: string, task: PlannedTask): {
 export async function executeImplementationPlan(options: ExecutePlanOptions): Promise<ExecutePlanResult> {
   const planPath = resolve(options.planPath);
   const workspace = resolve(options.workspace);
+  await mkdir(workspace, { recursive: true });
   const plan = parseExecutionPlan(JSON.parse(await readFile(planPath, "utf8")) as unknown);
   const planDigest = digestPlan(plan);
   const statePath = resolve(options.statePath ?? resolve(workspace, ".factory-execution", "state.json"));
@@ -209,9 +210,7 @@ export async function executeImplementationPlan(options: ExecutePlanOptions): Pr
   const taskById = new Map(plan.tasks.map((task) => [task.id, task]));
   const execute = options.executeTask ?? (async (task, taskFile) => runAgentTask({
     taskFile, workspace, maxSteps: options.maxAgentSteps,
-    onStep: (step, message) => options.onProgress?.(
-      state.tasks.find((item) => item.taskId === task.id)!, step, plan.tasks.length
-    )
+    onStep: (step, message) => process.stdout.write("[agent " + task.id + " / " + step + "] " + message + "\\n")
   }));
 
   for (let index = 0; index < plan.executionOrder.length; index++) {
