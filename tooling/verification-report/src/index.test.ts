@@ -21,6 +21,15 @@ describe("unified verification quality gate", () => {
     expect(report.status).toBe("failed");
     expect(report.qualityGate.failedChecks).toBeGreaterThan(0);
   });
+  it("fails closed on malformed check entries", () => {
+    const report = buildVerificationReport({
+      playwright: { status: "ready", checks: ["not-an-object"] },
+      lighthouse: { status: "passed", checks: [{ name: "score", passed: true }] },
+      k6: { status: "passed", checks: [{ name: "latency", passed: true }] }
+    });
+    expect(report.status).toBe("failed");
+    expect(report.checks.some(check => check.id === "playwright.invalid-check-0")).toBe(true);
+  });
   it("fails when browser review is not ready even if individual checks appear green", () => {
     const report = buildVerificationReport({ playwright: { ...browser, status: "needs-attention" }, lighthouse, k6 });
     expect(report.status).toBe("failed");
