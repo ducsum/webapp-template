@@ -51,7 +51,7 @@ test("crawl routes, capture review screenshots and check accessibility", async (
     const scan = await new AxeBuilder({ page }).analyze();
     accessibility.push({
       route,
-      violations: scan.violations.map((item) => ({ id: item.id, impact: item.impact ?? null, description: item.description }))
+      violations: scan.violations.map((item) => ({ id: item.id, impact: item.impact ?? null, description: item.description, nodes: item.nodes.map((node) => ({ target: node.target, html: node.html, failureSummary: node.failureSummary })) }))
     });
 
     const links = await page.locator("a[href]").evaluateAll((items) =>
