@@ -7,7 +7,7 @@ describe("module factory", () => {
     expect(() => resolveModules([{ id: "billing" }], ["web"])).toThrow(/Unknown module/);
   });
   it("rejects platform mismatch, duplicate IDs and version drift", () => {
-    expect(() => resolveModules([{ id: "audit-log" }], ["web"])).toThrow(/incompatible/);
+    expect(() => resolveModules([{ id: "audit-log" }], ["mobile"])).toThrow(/incompatible/);
     expect(() => resolveModules([{ id: "auth" }, { id: "auth" }], ["api"])).toThrow(/Duplicate/);
     expect(() => resolveModules([{ id: "auth", version: "9.0.0" }], ["api"])).toThrow(/Unsupported module version/);
   });
