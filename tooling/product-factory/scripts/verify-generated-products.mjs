@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -64,12 +65,32 @@ try {
       backend: profile.backend
     };
     const manifestPath = join(tempRoot, profile.name + ".product.json");
+    const specificationPath = join(tempRoot, profile.name + ".product-spec.json");
+    const implementationPlanPath = join(tempRoot, profile.name + ".implementation-plan.json");
+    const approvalPath = join(tempRoot, profile.name + ".approval.json");
     const outputPath = join(tempRoot, profile.name + "-product");
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "");
+    const productName = manifest.product.name;
+    await writeFile(specificationPath, JSON.stringify({ productName }, null, 2) + "");
+    await writeFile(implementationPlanPath, JSON.stringify({ productName }, null, 2) + "");
+    const digest = async (path) => createHash("sha256").update(await readFile(path)).digest("hex");
+    await writeFile(approvalPath, JSON.stringify({
+      schemaVersion: 1,
+      decision: "approved",
+      approvedBy: "CI generated-product acceptance fixture",
+      decidedAt: new Date().toISOString(),
+      productName,
+      artifacts: {
+        specificationSha256: await digest(specificationPath),
+        manifestSha256: await digest(manifestPath),
+        implementationPlanSha256: await digest(implementationPlanPath)
+      }
+    }, null, 2) + "");
 
     const startedAt = Date.now();
     run(["--filter", "@template/product-factory", "exec", "tsx", "src/cli.ts", "create",
-      "--manifest", manifestPath, "--out", outputPath], repositoryRoot, profile.name + ": scaffold");
+      "--spec", specificationPath, "--manifest", manifestPath, "--plan", implementationPlanPath,
+      "--approval", approvalPath, "--out", outputPath], repositoryRoot, profile.name + ": approved scaffold");
 
     // Generate a product-specific lockfile once, then prove it is reproducible.
     run(["install", "--lockfile-only"], outputPath, profile.name + ": resolve and write pnpm-lock.yaml");
