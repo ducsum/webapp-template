@@ -13,10 +13,14 @@ function validateFeatureMap(specification: ProductSpecification): NonNullable<Pr
   if (!parsed.success) throw new Error("Feature Map is invalid: " + parsed.error.issues.map((issue) => issue.path.join(".") + ": " + issue.message).join("; "));
 
   const featureIds = new Set(specification.features.map((feature) => feature.id));
+  if (featureIds.size !== specification.features.length) throw new Error("Product Specification contains duplicate feature IDs.");
+  const domainIds = new Set<string>();
   const capabilityIds = new Set<string>();
   const featureMembership = new Map<string, number>();
   const dependencies = new Map<string, string[]>();
   for (const domain of parsed.data.domains) {
+    if (domainIds.has(domain.id)) throw new Error("Feature Map contains duplicate domain ID " + domain.id + ".");
+    domainIds.add(domain.id);
     for (const capability of domain.capabilities) {
       if (capabilityIds.has(capability.id)) throw new Error("Feature Map contains duplicate capability ID " + capability.id + ".");
       capabilityIds.add(capability.id);
