@@ -1,11 +1,20 @@
-# Verification contract
+# Verification Engine v2
 
-The web template includes a Playwright review crawl. It runs desktop and mobile Chromium projects, discovers reachable same-origin links, checks HTTP status, captures full-page screenshots, records console/runtime/network failures and runs axe-core accessibility scans.
+The web starter runs a Playwright route crawl in desktop and mobile Chromium projects.
 
-Run from templates/web-saas:
+Run from `templates/web-saas`:
 
-    pnpm e2e
+```bash
+pnpm verify
+```
 
-Artifacts are written under test-results and playwright-report. CI must upload both even when a test fails.
+Evidence is written under `test-results/`:
+- `verification/{desktop,mobile}.json`: route status, browser runtime/console errors, failed requests, HTTP errors, axe violations and interactive control inventory.
+- `review-artifacts/screenshots/`: full-page desktop/mobile screenshots.
+- `review-artifacts/dom/`: rendered DOM snapshots.
+- `review-artifacts/accessibility/`: ARIA snapshots.
+- `review.json`: combined report compatible with the local Human Review Dashboard.
 
-This crawl validates reachable routes only. Product-specific critical workflows still require explicit E2E tests with seeded test accounts and data. Native Expo verification additionally requires an Android/iOS export and device or emulator smoke test.
+The crawl starts at `/`, includes same-origin routes from `sitemap.xml`, follows same-origin links and stops at 100 unique routes. All axe violations are recorded; serious and critical violations fail the run. Same-origin HTTP errors, failed requests, console errors and page exceptions also fail verification.
+
+CI uploads partial evidence even when browser verification fails. This route-level smoke test does not replace product-specific journey tests, production-build performance measurement, Lighthouse or load testing.
