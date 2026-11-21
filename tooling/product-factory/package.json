@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "create": "tsx src/cli.ts create",\n    "approve": "tsx src/approval-cli.ts",
+    "create": "tsx src/cli.ts create",
+    "approve": "tsx src/approval-cli.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
