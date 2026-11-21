@@ -14,7 +14,11 @@ Create a controlled boundary between natural-language intake and deterministic P
 6. **Human review** — review scope, assumptions, open questions, Feature Map, security/visibility and exact template/module selections. Generate an approval record bound to the exact specification, manifest and implementation-plan hashes.
 7. **Scaffolding** — the Product Factory verifies the approval record and all three hashes before creating output. Rejected or stale approvals fail closed.
 
-## Feature Map vs Sitemap\n\nThe Feature Map describes product capabilities: domains, capabilities, the features each capability delivers, and dependencies between capabilities. It answers what the product can do. A Sitemap describes information architecture: pages, route hierarchy and navigation. It answers what screens exist and how users move between them. A capability may appear on multiple pages, so the two artifacts are not interchangeable. Sitemap generation is a later planning increment.\n\n## Interactive clarification
+## Feature Map vs Sitemap
+
+The Feature Map describes product capabilities: domains, capabilities, the features each capability delivers, and dependencies between capabilities. It answers what the product can do. A Sitemap describes information architecture: pages, route hierarchy and navigation. It answers what screens exist and how users move between them. A capability may appear on multiple pages, so the two artifacts are not interchangeable. Sitemap generation is a later planning increment.
+
+## Interactive clarification
 
 For briefs with material unanswered decisions, run the local multi-turn discovery command:
 
@@ -31,7 +35,9 @@ Default endpoint: `http://127.0.0.1:11434/api/chat`; default model: `qwen2.5-cod
 ## Validation and safety
 
 - Strict fields and bounded arrays/strings; reject malformed JSON and unexpected shape.
-- Every Product Specification feature must appear in exactly one Feature Map capability.\n- Capability dependencies must resolve and form a directed acyclic graph.\n- Manifest is validated by the same executable validator used by the scaffolder.
+- Every Product Specification feature must appear in exactly one Feature Map capability.
+- Capability dependencies must resolve and form a directed acyclic graph.
+- Manifest is validated by the same executable validator used by the scaffolder.
 - Only catalog-known template/module IDs and exact versions are accepted.
 - Public/cloud remains default; internal products must be explicitly private.
 - No secret values, credentials, API keys or signing material belong in either artifact.
@@ -42,7 +48,8 @@ Default endpoint: `http://127.0.0.1:11434/api/chat`; default model: `qwen2.5-cod
 
 ## Deferred
 
-- Sitemap/information architecture and detailed screen specifications.\n- Interactive planning chat UI and persistent planning database.
+- Sitemap/information architecture and detailed screen specifications.
+- Interactive planning chat UI and persistent planning database.
 - GitHub repository creation, agent execution and workflow orchestration (owned by the separate AI Harness).
 - Immutable remote template/module releases and content-digest resolution.
 - Autonomous scaffolding or deployment.
