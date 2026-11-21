@@ -7,6 +7,9 @@ on:
       - "templates/api-fastify/**"
       - "packages/**"
       - "performance/**"
+      - "tooling/verification-report/**"
+      - "tooling/review-dashboard/**"
+      - "verification/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - "package.json"
@@ -18,6 +21,9 @@ on:
       - "templates/api-fastify/**"
       - "packages/**"
       - "performance/**"
+      - "tooling/verification-report/**"
+      - "tooling/review-dashboard/**"
+      - "verification/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - "package.json"
@@ -96,5 +102,77 @@ jobs:
         with:
           name: k6-api-load-report
           path: templates/api-fastify/test-results/performance/k6/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  browser:
+    name: Playwright route and accessibility verification
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: templates/web-saas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-browser-evidence
+          path: templates/web-saas/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  quality-gate:
+    name: Unified verification quality gate
+    runs-on: ubuntu-24.04
+    needs: [browser, lighthouse, k6]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: unified-browser-evidence
+          path: verification-inputs/browser
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: lighthouse-performance-report
+          path: verification-inputs/lighthouse
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: k6-api-load-report
+          path: verification-inputs/k6
+      - name: Build unified verification report and enforce quality gate
+        run: |
+          pnpm verification:build
+          node tooling/verification-report/dist/cli.js \
+            --web verification-inputs/browser/review.json \
+            --lighthouse verification-inputs/lighthouse/summary.json \
+            --k6 verification-inputs/k6/summary.json \
+            --out review-artifacts/verification.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-verification-report
+          path: review-artifacts/verification.json
           if-no-files-found: ignore
           retention-days: 14

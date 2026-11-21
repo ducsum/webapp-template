@@ -23,7 +23,7 @@ export type PipelineEvent =
   | { type: "plan_accepted" }
   | { type: "scaffold_succeeded" }
   | { type: "implementation_completed" }
-  | { type: "verification_passed" }
+  | { type: "verification_passed"; qualityGate: { status: "passed"; failedChecks: 0 } }
   | { type: "verification_failed"; summary: string }
   | { type: "repair_completed" }
   | { type: "review_published" }
@@ -72,6 +72,7 @@ export function transitionPipeline(
       return next;
     case "verification":
       if (event.type === "verification_passed") {
+        if (event.qualityGate.status !== "passed" || event.qualityGate.failedChecks !== 0) return invalid();
         next.stage = "review";
         delete next.lastFailure;
         return next;

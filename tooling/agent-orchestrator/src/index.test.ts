@@ -6,7 +6,7 @@ function toReview(environment: "preview" | "staging" | "production") {
   state = transitionPipeline(state, { type: "plan_accepted" });
   state = transitionPipeline(state, { type: "scaffold_succeeded" });
   state = transitionPipeline(state, { type: "implementation_completed" });
-  state = transitionPipeline(state, { type: "verification_passed" });
+  state = transitionPipeline(state, { type: "verification_passed", qualityGate: { status: "passed", failedChecks: 0 } });
   return transitionPipeline(state, { type: "review_published" });
 }
 
@@ -15,6 +15,17 @@ describe("AI delivery state machine", () => {
     const state = toReview("preview");
     expect(state.stage).toBe("deployment");
     expect(canDeployToProduction(state)).toBe(true);
+  });
+
+  it("rejects a verification pass when the unified quality gate has failures", () => {
+    let state = createPipelineState("staging");
+    state = transitionPipeline(state, { type: "plan_accepted" });
+    state = transitionPipeline(state, { type: "scaffold_succeeded" });
+    state = transitionPipeline(state, { type: "implementation_completed" });
+    expect(() => transitionPipeline(state, {
+      type: "verification_passed",
+      qualityGate: { status: "failed", failedChecks: 1 }
+    } as unknown as import("./index.js").PipelineEvent)).toThrow();
   });
 
   it("requires explicit human approval before production deployment", () => {
