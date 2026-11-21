@@ -75,17 +75,24 @@ async function main() {
       for (const item of questions) {
         console.log("\n" + item.question + "\nWhy it matters: " + item.whyItMatters);
         const answer = (await terminal.question("Your answer (or type 'skip'): ")).trim();
-        if (answer && answer.toLowerCase() !== "skip") {
-          turns.push({ turn, questionId: item.id, question: item.question, whyItMatters: item.whyItMatters, answer: answer.slice(0, 2000) });
-        }
+        const skipped = !answer || answer.toLowerCase() === "skip";
+        turns.push({
+          turn,
+          questionId: item.id,
+          question: item.question,
+          whyItMatters: item.whyItMatters,
+          answer: skipped ? "" : answer.slice(0, 2000),
+          status: skipped ? "skipped" : "answered"
+        });
       }
     }
   } finally {
     terminal.close();
   }
 
-  const answeredContext = turns.length
-    ? request + "\n\nUSER CLARIFICATION ANSWERS (authoritative product requirements):\n" + turns.map((item) => "- " + item.question + "\n  Answer: " + item.answer).join("\n")
+  const answeredTurns = turns.filter((item) => item.status === "answered");
+  const answeredContext = answeredTurns.length
+    ? request + "\n\nUSER CLARIFICATION ANSWERS (authoritative product requirements):\n" + answeredTurns.map((item) => "- " + item.question + "\n  Answer: " + item.answer).join("\n")
     : request;
   const plan = await createProductPlan(answeredContext, provider);
   await writeArtifacts(outputPath, plan, turns);
