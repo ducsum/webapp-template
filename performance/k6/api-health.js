@@ -1,5 +1,5 @@
 import http from "k6/http";
-import { check } from "k6";
+import { check, sleep } from "k6";
 import { Rate, Trend } from "k6/metrics";
 
 const failures = new Rate("request_failures");
@@ -32,4 +32,5 @@ export default function () {
   });
   failures.add(!ok);
   healthLatency.add(response.timings.duration);
+  sleep(0.1);
 }
