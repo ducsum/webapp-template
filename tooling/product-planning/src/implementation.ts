@@ -4,12 +4,12 @@ import { productSpecificationSchema } from "./schema.js";
 const productSpecificationArtifactSchema = productSpecificationSchema.omit({ manifest: true });
 type ProductSpecificationArtifact = z.infer<typeof productSpecificationArtifactSchema>;
 
-const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
+const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);\nconst featureId = z.string().regex(/^[a-z0-9-]+$/);
 const epicSchema = z.object({
   id,
   title: z.string().trim().min(1).max(120),
   goal: z.string().trim().min(1).max(1000),
-  featureIds: z.array(id).min(1).max(40)
+  featureIds: z.array(featureId).min(1).max(40)
 }).strict();
 const taskSchema = z.object({
   id,
