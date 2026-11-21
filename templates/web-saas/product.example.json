@@ -1,29 +1,37 @@
 {
-  "manifestVersion": 1,
+  "manifestVersion": 2,
   "product": {
     "name": "Workspace Starter",
     "slug": "workspace-starter",
     "description": "Example multi-user SaaS workspace"
   },
+  "profile": "web",
+  "platforms": {
+    "web": {
+      "enabled": true,
+      "framework": "nextjs"
+    },
+    "mobile": {
+      "enabled": false
+    }
+  },
   "template": {
     "id": "web-saas",
     "version": "0.1.0"
   },
-  "platforms": ["web"],
-  "modules": ["authentication", "organizations", "roles", "settings", "audit"],
-  "authorization": {
-    "roles": ["owner", "admin", "member", "viewer"],
-    "permissions": ["workspace.read", "workspace.update", "members.read", "members.invite", "audit.read"]
-  },
-  "branding": {
-    "name": "Workspace Starter",
-    "theme": "light",
-    "primaryColor": "blue"
+  "modules": [],
+  "backend": {
+    "mode": "nextjs",
+    "framework": "nextjs"
   },
   "database": {
-    "provider": "postgresql"
+    "provider": "postgresql",
+    "orm": "drizzle"
   },
   "deployment": {
-    "target": "vercel"
+    "visibility": "public",
+    "target": "cloud",
+    "web": "cloud-app",
+    "database": "managed-postgresql"
   }
 }

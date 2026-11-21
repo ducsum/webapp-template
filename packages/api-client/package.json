@@ -1,0 +1,10 @@
+{
+  "name": "@template/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./tasks": "./src/tasks.ts" },
+  "scripts": { "typecheck": "tsc --noEmit -p tsconfig.json" },
+  "dependencies": { "@template/contracts": "workspace:*" },
+  "devDependencies": { "typescript": "5.9.3" }
+}

@@ -10,75 +10,56 @@ Every generated product gets its own Git repository, lockfile, database migratio
 
 **Public is the default deployment visibility.** Products for internal use must explicitly declare `internal`.
 
-Read [System Architecture v2](docs/system-architecture-v2.md) for the current direction. The older v1 architecture remains as historical context for the wider software-factory proposal.
+Read [System Architecture v2](docs/system-architecture-v2.md) for the current direction.
 
 ## First-class platforms
 
-- **Web:** Next.js App Router + React + TypeScript strict; Tailwind CSS + shadcn/ui.
+- **Web:** Next.js App Router + React + TypeScript strict; Tailwind CSS.
 - **Mobile:** Expo + Expo Router + React Native + TypeScript strict.
-- **Web + Mobile:** separate Next.js and Expo applications, sharing platform-neutral contracts and domain packages.
-- **Backend:** Next.js Route Handlers may serve simple web-only products. Mobile and web-mobile products use a stable HTTP API; initial preferred service stack is Fastify + TypeScript.
-- **Database:** PostgreSQL + Drizzle ORM + committed SQL migrations.
-- **Validation:** Zod at external boundaries.
-- **Testing:** Vitest, Playwright for web E2E, and an explicit Expo/native test strategy.
-- **Tooling:** pnpm; add Turborepo when a generated product contains multiple apps/packages.
+- **Backend:** Fastify + TypeScript for products shared by Web and Mobile.
+- **Database:** PostgreSQL + Drizzle ORM + SQL migrations.
+- **Contracts:** Zod schemas and inferred DTOs shared by clients and API.
+- **Testing:** Vitest, Playwright for web E2E, and Expo/native smoke tests.
+- **Tooling:** pnpm workspace; deterministic manifest validation and scaffolding.
 
-## Sharing policy
+## First vertical slice: Task
 
-Share domain logic, types, schemas, API contracts, API client abstractions, design tokens and pure utilities. Keep web UI, native UI, navigation, platform APIs and server-only code separate. Never bundle database drivers or server secrets into browser/mobile apps.
+The repository contains a reference Task workflow:
+- `templates/web-saas` — Next.js UI.
+- `templates/expo-mobile` — Expo UI.
+- `templates/api-fastify` — Fastify REST API backed by PostgreSQL and Drizzle.
+- `packages/contracts`, `packages/domain`, `packages/api-client` — shared validation, business rules and HTTP client.
 
-## Template catalog
+This reference slice is for development validation, not production-secured use.
 
-Initial priority:
-1. `web-saas` — complete web SaaS starter.
-2. `expo-mobile` — complete native mobile starter.
-3. `universal-product` — separate Next.js + Expo apps with shared packages and API.
-4. `web-admin`, `web-workflow`, `web-data-tool`, `web-content` — derived archetypes after the foundations are proven.
+## Product generation
 
-See [Template Catalog](docs/template-catalog.md).
+Product configuration is declared in a versioned `product.json` manifest. The first executable factory component is the manifest validator:
+
+```bash
+pnpm --filter @template/manifest-validator validate:examples
+pnpm --filter @template/manifest-validator validate --manifest ./path/to/product.json
+```
+
+The validator checks Product Manifest v2 before a future scaffolder resolves pinned template/module sources and creates an independent product. See [Scaffolder v1](docs/scaffolder-v1.md).
 
 ## Repository map
 
 ```text
 webapp-template/
-├── templates/       # Runnable product archetypes
+├── templates/       # Web, Expo and API starters
 ├── modules/         # Optional capabilities with explicit contracts
 ├── packages/        # Shared platform-neutral code
-├── tooling/         # Scaffolder, generators and manifest validator
-├── examples/        # Web, Expo and universal reference products
-├── docs/            # Architecture, contracts, module and template docs
+├── tooling/         # Manifest validator and scaffolder
+├── examples/        # Reference products and manifests
+├── docs/            # Architecture, contracts and implementation plans
 └── .github/         # CI and release checks
 ```
 
-This is a target map, not a requirement to create empty folders prematurely. Add code only when it has a defined owner and acceptance criteria.
-
-## Product generation
-
-A validated `product.json` selects:
-- Product identity and platform profile: `web`, `mobile` or `web-mobile`.
-- Enabled frameworks and target platforms.
-- Pinned template and module versions.
-- Backend and database profile.
-- Branding and safe design tokens.
-- Deployment visibility and target.
-- Required modules and permissions.
-
-The scaffolder validates the manifest, resolves immutable sources, creates only the selected apps/packages, installs dependencies, runs checks and records provenance. It must never write secret values into manifests or generated source.
-
 ## Engineering rules for AI agents
 
-Read `AGENTS.md` and the relevant architecture/template docs before changing code. Inspect current files and dependencies. Plan non-trivial changes. Prefer small, typed, testable changes. Do not invent routes, tables, permissions, APIs or environment variables. Update tests and docs with behavior changes. Run lint, typecheck, tests and production builds for affected apps; report actual commands and failures.
-
-## Build sequence
-
-1. Finalize architecture v2 and manifest/module contracts.
-2. Build the complete web SaaS starter.
-3. Build the complete Expo starter.
-4. Prove shared packages and one web/API/mobile vertical slice.
-5. Add core modules.
-6. Build the manifest validator and scaffolder.
-7. Derive specialized templates and publish versioned releases.
+Read `AGENTS.md` and relevant architecture/template docs before changing code. Inspect current files and dependencies. Prefer small, typed, testable changes. Update tests and docs with behavior changes. Run lint, typecheck, tests and production builds for affected apps; report actual commands and failures.
 
 ## Current status
 
-Architecture and repository documentation are being aligned to v2. No template should be described as production-ready until its runnable implementation, tests, CI and reference product are present.
+The Task vertical slice is implemented on the starter feature branch. The manifest validator is the first code-factory increment. The current draft starter PR still requires exact-commit CI validation, a committed workspace lockfile and physical Android/iOS smoke tests. No starter is production-ready until its security, tests, deployment and runtime acceptance criteria are met.

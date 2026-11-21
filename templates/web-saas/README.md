@@ -1,50 +1,45 @@
-# web-saas (planned reference template)
+# web-saas
 
-Status: **specification only — implementation not yet present**.
+Status: **initial dashboard and shared Task API client integrated; CI validation pending**.
 
 ## Purpose
-Default starting point for web-first SaaS and collaborative portals.
 
-## Target stack
-Next.js App Router, React, TypeScript strict, Tailwind CSS, shadcn/ui, Zod, PostgreSQL, Drizzle ORM, Vitest and Playwright.
+Browser-first SaaS foundation with a responsive workspace shell and a real Task workflow backed by the shared Fastify API.
 
-## Core modules
-- Authentication and account profile.
-- Workspace/organization and membership.
-- Role/permission authorization.
-- Dashboard and navigation.
-- Settings and preferences.
-- Generic CRUD patterns (implemented per domain, not a generic dynamic CRUD engine).
-- Audit trail.
-- Optional notifications, files, billing and reports.
+## Stack
 
-## Required reference flows
-1. Sign up/sign in and protected route.
-2. Create workspace and invite/add a member.
-3. Create and update a domain record with server-side permission checks.
-4. View audit history.
-5. Handle validation, empty, loading and error states.
+Next.js 16.4.5, React 19.2.3, TypeScript strict, Tailwind CSS 4, shared Zod contracts/API client, Fastify API, PostgreSQL and Drizzle.
 
-## Folder convention (target)
-```text
-src/
-  app/                 # Next.js routes and layouts
-  components/          # shared web UI
-  features/
-    auth/
-    workspaces/
-    members/
-    settings/
-  server/
-    db/
-    auth/
-    permissions/
-  lib/
-  test/
-drizzle/
-  migrations/
+## Run locally
+
+Requirements: Node.js 22+ and pnpm 10+. Start PostgreSQL and Fastify first; see [API setup](../api-fastify/README.md).
+
+From the repository root:
+
+```bash
+pnpm install
+cp templates/web-saas/.env.example templates/web-saas/.env.local
+pnpm --filter @template/web-saas dev
 ```
 
-Keep each feature discoverable: `components/`, `schemas/`, `actions.ts` or `api.ts`, `service.ts`, and tests as appropriate. Do not create empty layers that add no value.
+The default browser API URL is `http://localhost:4000`. Change `NEXT_PUBLIC_API_BASE_URL` in `.env.local` if the API runs elsewhere.
 
-See `docs/architecture.md` and `docs/agent-workflow.md` before implementation.
+## Included
+
+- Responsive workspace shell and dashboard.
+- Task creation, listing and status updates through `@template/api-client`.
+- Shared Task request/response schemas from `@template/contracts`.
+- Runtime response validation and loading/empty/error UI states.
+- The same persisted Task records are visible in the Expo starter.
+
+## Quality checks
+
+```bash
+pnpm --filter @template/web-saas lint
+pnpm --filter @template/web-saas typecheck
+pnpm --filter @template/web-saas build
+```
+
+## Not production-ready
+
+Authentication, tenant isolation, authorization, audit trail, rate limiting, E2E tests and production deployment configuration are not implemented. Do not expose the reference API to the public internet.
