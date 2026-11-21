@@ -212,3 +212,5 @@ jobs:
       - run: pnpm --filter @template/agent-execution typecheck
       - run: pnpm --filter @template/agent-execution test
       - run: pnpm --filter @template/review-dashboard typecheck
+      - run: pnpm --filter @template/verification-report typecheck
+      - run: pnpm --filter @template/verification-report test
