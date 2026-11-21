@@ -212,3 +212,25 @@ jobs:
       - run: pnpm --filter @template/agent-execution typecheck
       - run: pnpm --filter @template/agent-execution test
       - run: pnpm --filter @template/review-dashboard typecheck
+
+  lockfile-bootstrap:
+    name: Generate canonical pnpm lockfile
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate lockfile without installing node_modules
+        run: pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+      - name: Emit generated lockfile in retrievable chunks
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo LOCKFILE_BASE64_BEGIN
+          base64 -w0 pnpm-lock.yaml | fold -w 3000 | awk '{printf "LOCKFILE_CHUNK_%04d:%s\\n", NR, $0}'
+          echo LOCKFILE_BASE64_END
+          sha256sum pnpm-lock.yaml
