@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "lighthouse": {
+    "performanceScoreMin": 0.8,
+    "largestContentfulPaintMsMax": 2500,
+    "cumulativeLayoutShiftMax": 0.1,
+    "totalBlockingTimeMsMax": 300
+  },
+  "k6": {
+    "virtualUsers": 20,
+    "duration": "30s",
+    "httpReqFailedRateMax": 0.01,
+    "httpReqDurationP95MsMax": 500,
+    "httpReqDurationP99MsMax": 1000
+  }
+}
