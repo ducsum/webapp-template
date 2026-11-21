@@ -7,6 +7,7 @@ on:
       - "templates/expo-mobile/**"
       - "templates/api-fastify/**"
       - "packages/**"
+      - "modules/**"
       - "tooling/**"
       - "verification/**"
       - "docs/**"
@@ -25,6 +26,7 @@ on:
       - "templates/expo-mobile/**"
       - "templates/api-fastify/**"
       - "packages/**"
+      - "modules/**"
       - "tooling/**"
       - "verification/**"
       - "docs/**"
@@ -151,7 +153,7 @@ jobs:
       - run: pnpm --filter @template/api-fastify build
 
   tooling:
-    name: Validate manifest, factory and orchestrator
+    name: Validate manifest, factory, agent and review tooling
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -165,7 +167,12 @@ jobs:
       - run: pnpm --filter @template/manifest-validator typecheck
       - run: pnpm --filter @template/manifest-validator test
       - run: pnpm --filter @template/manifest-validator validate:examples
+      - run: pnpm --filter @template/module-factory typecheck
+      - run: pnpm --filter @template/module-factory test
       - run: pnpm --filter @template/product-factory typecheck
       - run: pnpm --filter @template/product-factory test
       - run: pnpm --filter @template/agent-orchestrator typecheck
       - run: pnpm --filter @template/agent-orchestrator test
+      - run: pnpm --filter @template/agent-execution typecheck
+      - run: pnpm --filter @template/agent-execution test
+      - run: pnpm --filter @template/review-dashboard typecheck
