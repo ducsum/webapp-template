@@ -12,10 +12,20 @@ Generate a standalone product from a validated Product Manifest v2.
 
 The catalog also declares the Fastify API source and the shared packages composed for each template. Unknown IDs, versions and profile combinations are rejected before output is created. Module IDs and versions are resolved against the versioned module catalog.
 
+## Human approval before scaffolding
+
+The factory refuses to scaffold unless an explicit approval artifact matches the exact Product Specification, Product Manifest and Implementation Plan bytes. Generate the plan first with `pnpm planning:tasks`, review all three artifacts, then record a decision:
+
+```bash
+pnpm factory:approve -- --spec ./planning-output/product-spec.json --manifest ./planning-output/product.json --plan ./planning-output/implementation-plan.json --out ./planning-output/approval.json --approved-by "Product owner"
+```
+
+The command requires the operator to type `APPROVE` (or `REJECT` with `--decision reject` and a `--reason`). Rejection blocks scaffolding. The approval records SHA-256 digests of all three reviewed artifacts; any subsequent edit invalidates the approval. The record is an auditable local decision, not a cryptographic identity proof.
+
 ## Create a web app
 
 ```bash
-pnpm --filter @template/product-factory create -- --manifest templates/web-saas/product.example.json --out ../workspace-starter
+pnpm factory:create -- --spec ./planning-output/product-spec.json --manifest ./planning-output/product.json --plan ./planning-output/implementation-plan.json --approval ./planning-output/approval.json --out ../workspace-starter
 ```
 
 ## Create web + Expo + Fastify
