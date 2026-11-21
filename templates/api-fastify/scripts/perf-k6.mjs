@@ -8,7 +8,7 @@ await mkdir(outputDir, { recursive: true });
 const command = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const api = spawn(command, ["start"], {
   cwd: root,
-  env: { ...process.env, HOST: "127.0.0.1", PORT: "8080" },
+  env: { ...process.env, HOST: "0.0.0.0", PORT: "8080" },
   stdio: "ignore"
 });
 
@@ -45,8 +45,9 @@ try {
   const script = resolve(root, "../../performance/k6/api-health.js");
   const summaryPath = resolve(outputDir, "k6-summary.json");
   const result = await run("docker", [
-    "run", "--rm", "--add-host=host.docker.internal:host-gateway",
-    "-e", "API_BASE_URL=http://host.docker.internal:8080",
+    "run", "--rm", "--network=host",
+    "--user", process.getuid() + ":" + process.getgid(),
+    "-e", "API_BASE_URL=http://127.0.0.1:8080",
     "-v", script + ":/scripts/api-health.js:ro",
     "-v", outputDir + ":/results",
     "grafana/k6:0.55.0", "run",
