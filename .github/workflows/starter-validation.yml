@@ -59,7 +59,7 @@ jobs:
           key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build
@@ -84,7 +84,7 @@ jobs:
           key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
       - uses: actions/upload-artifact@v4
@@ -117,7 +117,7 @@ jobs:
           key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm exec expo export --platform android
 
@@ -138,7 +138,7 @@ jobs:
           key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck:shared
       - run: pnpm test:shared
 
@@ -176,7 +176,7 @@ jobs:
           key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @template/api-fastify db:migrate
       - run: pnpm --filter @template/api-fastify typecheck
       - run: pnpm --filter @template/api-fastify test
@@ -199,7 +199,7 @@ jobs:
           key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @template/manifest-validator typecheck
       - run: pnpm --filter @template/manifest-validator test
       - run: pnpm --filter @template/manifest-validator validate:examples
@@ -212,25 +212,3 @@ jobs:
       - run: pnpm --filter @template/agent-execution typecheck
       - run: pnpm --filter @template/agent-execution test
       - run: pnpm --filter @template/review-dashboard typecheck
-
-  lockfile-bootstrap:
-    name: Generate canonical pnpm lockfile
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.12.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Generate lockfile without installing node_modules
-        run: pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
-      - name: Emit generated lockfile in retrievable chunks
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo LOCKFILE_BASE64_BEGIN
-          base64 -w0 pnpm-lock.yaml | fold -w 3000 | awk '{printf "LOCKFILE_CHUNK_%04d:%s\\n", NR, $0}'
-          echo LOCKFILE_BASE64_END
-          sha256sum pnpm-lock.yaml
