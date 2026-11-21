@@ -20,7 +20,7 @@ Read [System Architecture v2](docs/system-architecture-v2.md) for the current di
 - **Database:** PostgreSQL + Drizzle ORM + SQL migrations.
 - **Contracts:** Zod schemas and inferred DTOs shared by clients and API.
 - **Testing:** Vitest, Playwright for web E2E, and Expo/native smoke tests.
-- **Tooling:** pnpm workspace; deterministic manifest validation and scaffolding.
+- **Tooling:** pnpm workspace; AI product planning, deterministic manifest validation and scaffolding.
 
 ## First vertical slice: Task
 
@@ -41,7 +41,7 @@ pnpm --filter @template/manifest-validator validate:examples
 pnpm --filter @template/manifest-validator validate --manifest ./path/to/product.json
 ```
 
-The validator checks Product Manifest v2 before a future scaffolder resolves pinned template/module sources and creates an independent product. See [Scaffolder v1](docs/scaffolder-v1.md).
+The AI Product Planning Engine turns a natural-language brief into a structured Product Specification and validated Product Manifest v2. It uses local Ollama by default; planning does not create files or invoke the scaffolder until you explicitly run the separate factory command. See [AI Product Planning](docs/ai-product-planning.md) and [Scaffolder v1](docs/scaffolder-v1.md).
 
 ## Repository map
 
@@ -50,7 +50,7 @@ webapp-template/
 ├── templates/       # Web, Expo and API starters
 ├── modules/         # Optional capabilities with explicit contracts
 ├── packages/        # Shared platform-neutral code
-├── tooling/         # Manifest validator and scaffolder
+├── tooling/         # Product planner, manifest validator, scaffolder and verification tools
 ├── examples/        # Reference products and manifests
 ├── docs/            # Architecture, contracts and implementation plans
 └── .github/         # CI and release checks

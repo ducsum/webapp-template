@@ -11,6 +11,10 @@
 7. Review: publish sitemap, desktop/mobile screenshots, checks and unresolved risks.
 8. Approve: human records a review decision; production deployment remains a separate approval gate.
 
+## AI Product Planning
+
+The Product Planning Engine is a pre-scaffolding boundary. It accepts a natural-language request, uses local Ollama by default, validates the Product Specification and Product Manifest v2, then writes `product-spec.json` and `product.json`. It does not create an application or invoke the scaffolder. Review the plan before running the deterministic Product Factory. See [AI Product Planning](ai-product-planning.md).
+
 ## Agent execution
 
 The @template/agent-execution package connects to a local Ollama server using /api/chat tool calling. Default model is qwen2.5-coder:14b; override with OLLAMA_MODEL. Start it with:
