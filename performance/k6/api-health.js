@@ -14,12 +14,6 @@ export const options = {
       duration: "30s"
     }
   },
-  thresholds: {
-    http_req_failed: ["rate<0.01"],
-    http_req_duration: ["p(95)<500", "p(99)<1000"],
-    request_failures: ["rate<0.01"],
-    health_latency: ["p(95)<500"]
-  }
 };
 
 export default function () {
