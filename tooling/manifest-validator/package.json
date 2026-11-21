@@ -3,15 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": { ".": "./src/validate.ts", "./schema": "./src/schema.ts" },
   "scripts": {
     "validate": "tsx src/cli.ts validate",
     "validate:examples": "tsx src/cli.ts validate --manifest ../../templates/web-saas/product.example.json && tsx src/cli.ts validate --manifest ../../templates/expo-mobile/product.example.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
-  "dependencies": {
-    "zod": "4.1.12"
-  },
+  "dependencies": { "zod": "4.1.12" },
   "devDependencies": {
     "@types/node": "22.19.3",
     "tsx": "4.20.6",

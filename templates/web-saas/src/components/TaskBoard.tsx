@@ -35,27 +35,16 @@ export function TaskBoard() {
 
   useEffect(() => {
     let active = true;
-
-    async function loadInitialTasks() {
-      try {
-        const nextTasks = await api.list();
-        if (active) {
-          setTasks(nextTasks);
-          setError("");
-        }
-      } catch {
-        if (active) {
-          setError("Không kết nối được API. Hãy kiểm tra Fastify và NEXT_PUBLIC_API_BASE_URL.");
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void loadInitialTasks();
-    return () => {
-      active = false;
-    };
+    void api.list().then((nextTasks) => {
+      if (!active) return;
+      setTasks(nextTasks);
+      setError("");
+    }).catch(() => {
+      if (active) setError("Không kết nối được API. Hãy kiểm tra Fastify và NEXT_PUBLIC_API_BASE_URL.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
   }, [api]);
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
