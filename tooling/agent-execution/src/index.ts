@@ -46,7 +46,7 @@ async function safePath(root: string, input: string, forWrite = false): Promise<
 }
 function run(command: string, args: string[], cwd: string, timeoutMs = 120_000): Promise<string> {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(command, args, { cwd, shell: false, env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", SystemRoot: process.env.SystemRoot ?? "" }, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(command, args, { cwd, shell: false, env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", SystemRoot: process.env.SystemRoot ?? "", PATHEXT: process.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD", TEMP: process.env.TEMP ?? "", TMP: process.env.TMP ?? "", USERPROFILE: process.env.USERPROFILE ?? "" }, stdio: ["ignore", "pipe", "pipe"] });
     let output = ""; const collect = (chunk: Buffer) => { output = (output + chunk.toString()).slice(-24_000); };
     child.stdout.on("data", collect); child.stderr.on("data", collect);
     const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
@@ -57,7 +57,7 @@ function run(command: string, args: string[], cwd: string, timeoutMs = 120_000):
 export async function runAgentTask(options: AgentOptions): Promise<AgentResult> {
   const workspace = resolve(options.workspace); const task = await readFile(resolve(options.taskFile), "utf8");
   const baseUrl = (options.ollamaUrl ?? process.env.OLLAMA_HOST ?? "http://127.0.0.1:11434").replace(/\/$/, "");
-  const model = options.model ?? process.env.OLLAMA_MODEL ?? "qwen2.5-coder:14b"; const maxSteps = options.maxSteps ?? 24;
+  const model = options.model ?? process.env.OLLAMA_MODEL ?? "qwen2.5-coder:14b"; const maxSteps = Math.min(64, Math.max(1, options.maxSteps ?? 24));
   const allowlist = new Set(options.commandAllowlist ?? ["pnpm", "node", "git", "python", "python3"]);
   const messages: OllamaMessage[] = [
     { role: "system", content: "You are a software engineering agent. Read the task, inspect relevant files, implement the smallest complete solution, run tests and fix failures. Use tools only. Never access secrets, .git or node_modules. Never deploy, publish, push, or run destructive commands. Commands run without a shell and must use an approved executable. Stop and report blockers honestly." },
@@ -78,7 +78,7 @@ export async function runAgentTask(options: AgentOptions): Promise<AgentResult> 
         if (call.function.name === "read_file") {
           const path = await safePath(workspace, String(args.path ?? "")); result = (await readFile(path, "utf8")).slice(0, 30_000);
         } else if (call.function.name === "write_file") {
-          const path = await safePath(workspace, String(args.path ?? ""), true); await mkdir(dirname(path), { recursive: true }); await writeFile(path, String(args.content ?? ""), "utf8"); result = "Wrote " + relative(workspace, path);
+          const path = await safePath(workspace, String(args.path ?? ""), true); const fileContent = String(args.content ?? ""); if (Buffer.byteLength(fileContent, "utf8") > 1_000_000) throw new Error("File write exceeds the 1 MB limit."); await mkdir(dirname(path), { recursive: true }); await writeFile(path, fileContent, "utf8"); result = "Wrote " + relative(workspace, path);
         } else if (call.function.name === "run_command") {
           const command = String(args.command ?? ""); const commandArgs = Array.isArray(args.args) ? args.args.map(String) : [];
           if (!allowlist.has(command)) throw new Error("Executable is not allowlisted: " + command);
