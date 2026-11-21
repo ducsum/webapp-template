@@ -39,7 +39,7 @@ permissions:
 jobs:
   web:
     name: Validate Next.js starter
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: templates/web-saas
@@ -85,7 +85,7 @@ jobs:
 
   mobile:
     name: Validate Expo starter
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: templates/expo-mobile
@@ -103,7 +103,7 @@ jobs:
 
   shared:
     name: Validate shared packages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -118,7 +118,7 @@ jobs:
 
   api:
     name: Validate Fastify API and PostgreSQL
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17-alpine
@@ -150,9 +150,9 @@ jobs:
       - run: pnpm --filter @template/api-fastify test
       - run: pnpm --filter @template/api-fastify build
 
-  manifest:
-    name: Validate manifests and factory tooling
-    runs-on: ubuntu-latest
+  tooling:
+    name: Validate manifest, factory and orchestrator
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -167,3 +167,5 @@ jobs:
       - run: pnpm --filter @template/manifest-validator validate:examples
       - run: pnpm --filter @template/product-factory typecheck
       - run: pnpm --filter @template/product-factory test
+      - run: pnpm --filter @template/agent-orchestrator typecheck
+      - run: pnpm --filter @template/agent-orchestrator test

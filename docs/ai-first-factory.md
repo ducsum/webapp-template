@@ -12,6 +12,8 @@
 8. Review: publish screenshots, sitemap, feature evidence and unresolved risks.
 9. Approve: require human approval before production deployment.
 
+The provider-neutral state machine in `@template/agent-orchestrator` enforces legal stage transitions, bounded repair attempts and the production approval gate. It is an orchestration contract, not yet an LLM execution worker.
+
 ## Token budget rules
 
 - Read AGENTS.md, product.json and docs/ai/TASKS.md first.

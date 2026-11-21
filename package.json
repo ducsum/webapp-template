@@ -6,8 +6,8 @@
   "scripts": {
     "typecheck:shared": "pnpm --filter @template/contracts typecheck && pnpm --filter @template/domain typecheck && pnpm --filter @template/api-client typecheck",
     "test:shared": "pnpm --filter @template/domain test",
-    "typecheck:tooling": "pnpm --filter @template/manifest-validator typecheck && pnpm --filter @template/product-factory typecheck",
-    "test:tooling": "pnpm --filter @template/manifest-validator test && pnpm --filter @template/product-factory test",
+    "typecheck:tooling": "pnpm --filter @template/manifest-validator typecheck && pnpm --filter @template/product-factory typecheck && pnpm --filter @template/agent-orchestrator typecheck",
+    "test:tooling": "pnpm --filter @template/manifest-validator test && pnpm --filter @template/product-factory test && pnpm --filter @template/agent-orchestrator test",
     "factory:create": "pnpm --filter @template/product-factory create"
   },
   "devDependencies": { "typescript": "5.9.3", "vitest": "3.2.4" }
