@@ -1,53 +1,63 @@
 # AI-First Product Factory
 
-## Pipeline
+## Delivery pipeline
 
-1. Intake: normalize request into product brief, assumptions and constraints.
-2. Plan: routes, entities, permissions, integrations, UI states and acceptance criteria.
-3. Resolve: select exact template and module versions.
-4. Generate: run deterministic scaffolder; never recreate boilerplate with an LLM.
-5. Implement: change product-specific files and maintain a compact task ledger.
-6. Verify: static checks, tests, API contracts, browser E2E, accessibility and production builds.
-7. Repair: provide the coding agent only failed checks, relevant logs and affected files; rerun failed checks first.
-8. Review: publish screenshots, sitemap, feature evidence and unresolved risks.
-9. Approve: require human approval before production deployment.
+1. Intake: normalize request into a task brief and acceptance criteria.
+2. Resolve: select exact template and module versions.
+3. Generate: deterministic scaffolding; do not recreate boilerplate with an LLM.
+4. Implement: agent reads the task ledger, edits files and runs bounded verification commands.
+5. Verify: typecheck, tests, build, browser E2E, accessibility and runtime diagnostics.
+6. Repair: feed failures and relevant logs back to the agent with a bounded step budget.
+7. Review: publish sitemap, desktop/mobile screenshots, checks and unresolved risks.
+8. Approve: human records a review decision; production deployment remains a separate approval gate.
 
-The provider-neutral state machine in `@template/agent-orchestrator` enforces legal stage transitions, bounded repair attempts and the production approval gate. It is an orchestration contract, not yet an LLM execution worker.
+## Agent execution
 
-## Token budget rules
+The @template/agent-execution package connects to a local Ollama server using /api/chat tool calling. Default model is qwen2.5-coder:14b; override with OLLAMA_MODEL. Start it with:
+
+```bash
+OLLAMA_HOST=http://127.0.0.1:11434 OLLAMA_MODEL=qwen2.5-coder:14b pnpm agent:run -- docs/ai/TASKS.md /path/to/generated-product
+```
+
+The executor exposes read/write file tools and an allowlisted, no-shell command runner. It blocks protected paths and common destructive commands, bounds model steps and command runtime, and does not deploy or push. This is a local execution boundary, not an OS/container security sandbox: run it in a disposable workspace/container with least-privilege credentials and no production secrets.
+
+## Module factory
+
+Manifest modules accepts module IDs or { "id": "...", "version": "0.1.0" } entries. Supported IDs: auth, rbac, file, notification, audit-log. The resolver checks versions, duplicate selections, platform compatibility and dependencies; the scaffolder copies selected module contracts into packages/modules/.
+
+Important: these first module versions are integration contracts and capability metadata, not complete production implementations. Supply and test real identity, policy, object-storage, delivery and audit persistence adapters before enabling them in a production product.
+
+## Human review dashboard
+
+Generate review-artifacts/review.json, place screenshots in the same artifact directory, then run:
+
+```bash
+REVIEW_ARTIFACTS=./review-artifacts pnpm review:start
+```
+
+Open http://127.0.0.1:4177. The local dashboard shows sitemap routes, desktop/mobile screenshots, verification results and errors. Approve/Reject writes decision.json. It binds to loopback only. The decision is a review record; it does not itself deploy or approve production.
+
+Example review.json:
+
+```json
+{
+  "status": "ready",
+  "commit": "abc123",
+  "sitemap": [{ "path": "/", "access": "public" }],
+  "screenshots": [
+    { "viewport": "desktop", "file": "screenshots/home-desktop.png" },
+    { "viewport": "mobile", "file": "screenshots/home-mobile.png" }
+  ],
+  "checks": [{ "name": "e2e", "status": "passed" }],
+  "errors": []
+}
+```
+
+## Token and safety budgets
 
 - Read AGENTS.md, product.json and docs/ai/TASKS.md first.
 - Read only relevant route, domain and API contracts.
-- Prefer machine-readable manifests, route inventories and test results over narrative context.
-- Maintain docs/ai/TASKS.md with status, changed files, commands and next action.
-- On continuation, read only the task ledger, changed-file summary and failing verification output.
-- Use deterministic generators for CRUD, forms, API clients, migrations and navigation where schemas permit.
-- Avoid redundant comments; document non-obvious decisions only.
-
-## Verification gates
-
-| Gate | Evidence |
-|---|---|
-| Format/lint and typecheck | tool output and exit code |
-| Unit/integration | test summary |
-| Database | clean migration and integration result |
-| API | contract and negative authorization tests |
-| Browser | Playwright route and critical-flow results |
-| Visual | full-page desktop/mobile screenshots |
-| Sitemap | route inventory and reachability |
-| Accessibility | axe-core violations by severity |
-| Runtime | console errors, failed requests and server logs |
-| Build | production build result |
-
-Screenshots prove appearance, not behavior. Sitemap proves route inventory, not workflows.
-
-## Human review bundle
-
-- report/index.html with pass/fail gates.
-- report/sitemap.json and readable route tree.
-- desktop/mobile screenshots.
-- feature acceptance matrix with Playwright evidence.
-- open defects, skipped checks and explicit risk acceptance.
-- staging URL and build commit.
-
-Agents may generate code, run tests, repair failures and deploy ephemeral previews. Production migrations, production data changes, secret rotation and production release require human approval.
+- Prefer deterministic tools for scaffolding, route collection and verification.
+- Give the agent failed checks, bounded logs and affected files rather than full repository context.
+- Keep repair attempts and model steps bounded; stop for human review on unresolved failures.
+- Never expose production credentials to a code agent. Production deployment requires separate human approval.
