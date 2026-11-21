@@ -39,6 +39,17 @@ Each output contains `product.json` and `FACTORY-PROVENANCE.json`, including the
 
 The catalog pins semantic versions to explicit in-repository source paths. These are versioned catalog entries, not yet immutable remote release artifacts; immutable template tags and content digests are a later release step.
 
+## Generated-product acceptance
+
+CI runs the same factory against three temporary products: Web, Mobile (Expo + Fastify), and Web + Mobile (Next.js + Expo + Fastify). For each output it:
+
+1. Generates a standalone product from a Product Manifest v2.
+2. Creates a product-specific `pnpm-lock.yaml` with `pnpm install --lockfile-only`.
+3. Reinstalls with `pnpm install --frozen-lockfile` to prove the generated lockfile is usable.
+4. Runs the generated product's full `pnpm verify` script (typecheck, tests, and the profile-specific build/browser/export checks).
+
+The generated workspaces live in the runner's temporary directory and are removed after the run. CI uploads a JSON summary for each profile. The pnpm store is cached across runs, so repeated package downloads are avoided when cache entries are available.
+
 ## After generation
 
 ```bash

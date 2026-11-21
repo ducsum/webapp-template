@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -76,6 +76,8 @@ export async function scaffoldProduct(options: ScaffoldOptions) {
     }
     if (manifest.platforms.mobile.enabled) { scripts["mobile:export"] = "pnpm --filter @template/expo-mobile exec expo export --platform android"; scripts.verify += " && pnpm mobile:export"; }
     if (hasApi) { scripts["db:migrate"] = "pnpm --filter @template/api-fastify db:migrate"; scripts.verify += " && pnpm --filter @template/api-fastify build"; }
+    // Shared workspace packages extend this root config even for web-only and mobile-only products.
+    await copyFile(join(repositoryRoot, "tsconfig.base.json"), join(outputPath, "tsconfig.base.json"));
     await writeFile(join(outputPath, "package.json"), JSON.stringify({ name: manifest.product.slug, version: "0.1.0", private: true, packageManager: "pnpm@10.12.1", engines: { node: ">=22.0.0" }, scripts }, null, 2) + "\n");
     await writeFile(join(outputPath, "pnpm-workspace.yaml"), "packages:\n  - apps/*\n  - packages/*\n  - packages/modules/*\n");
     await writeFile(join(outputPath, "product.json"), JSON.stringify(manifest, null, 2) + "\n");

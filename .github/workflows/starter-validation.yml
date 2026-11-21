@@ -214,3 +214,51 @@ jobs:
       - run: pnpm --filter @template/review-dashboard typecheck
       - run: pnpm --filter @template/verification-report typecheck
       - run: pnpm --filter @template/verification-report test
+
+  generated-products:
+    name: Generate and verify standalone products
+    runs-on: ubuntu-24.04
+    needs: [tooling]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: generated_products
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d generated_products"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/generated_products
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: ${{ runner.os }}-pnpm-generated-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @template/web-saas exec playwright install --with-deps chromium
+      - run: node tooling/product-factory/scripts/verify-generated-products.mjs
+        env:
+          FACTORY_ACCEPTANCE_ARTIFACTS: ${{ runner.temp }}/generated-product-acceptance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generated-product-acceptance
+          path: ${{ runner.temp }}/generated-product-acceptance/
+          if-no-files-found: warn
+          retention-days: 14
