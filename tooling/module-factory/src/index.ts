@@ -5,7 +5,7 @@ export const moduleRegistry: readonly ModuleDefinition[] = [
   { id: "rbac", version: "0.1.0", dependencies: ["auth"], platforms: ["web", "api"], packagePath: "modules/rbac", capabilities: ["role-contract", "permission-contract", "policy-check-contract"] },
   { id: "file", version: "0.1.0", dependencies: ["auth"], platforms: ["web", "mobile", "api"], packagePath: "modules/file", capabilities: ["upload-contract", "download-contract", "metadata-contract"] },
   { id: "notification", version: "0.1.0", dependencies: ["auth"], platforms: ["web", "mobile", "api"], packagePath: "modules/notification", capabilities: ["in-app-notification-contract", "delivery-adapter-contract"] },
-  { id: "audit-log", version: "0.1.0", dependencies: ["auth"], platforms: ["api"], packagePath: "modules/audit-log", capabilities: ["audit-event-contract", "actor-and-resource-contract"] }
+  { id: "audit-log", version: "0.1.0", dependencies: ["auth"], platforms: ["web", "api"], packagePath: "modules/audit-log", capabilities: ["audit-event-contract", "actor-and-resource-contract"] }
 ];
 export interface ModuleSelection { id: string; version?: string }
 export function resolveModules(selections: readonly ModuleSelection[], enabledPlatforms: readonly ("web" | "mobile" | "api")[]) {
