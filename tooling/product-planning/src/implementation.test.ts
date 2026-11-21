@@ -42,7 +42,7 @@ describe("createImplementationPlan", () => {
     const result = await createImplementationPlan(specification, new StubProvider(validPlan));
     expect(result.executionOrder).toEqual(["project-api", "task-api"]);
   });
-  it("rejects invalid specifications and malformed model JSON", async () => {
+  it("accepts persisted product specification provenance metadata", async () => {\n    const artifact = { ...specification, generatedAt: "2026-11-21T00:00:00.000Z", planningModel: "qwen2.5-coder:14b" };\n    await expect(createImplementationPlan(artifact, new StubProvider(validPlan))).resolves.toMatchObject({ productName: "Project Tracker" });\n  });\n  it("rejects invalid specifications and malformed model JSON", async () => {
     await expect(createImplementationPlan({}, new StubProvider(validPlan))).rejects.toThrow("Product Specification is invalid");
     await expect(createImplementationPlan(specification, { async generate() { return "not json"; } })).rejects.toThrow("invalid JSON");
   });
