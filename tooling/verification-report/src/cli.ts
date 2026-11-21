@@ -31,6 +31,24 @@ const report = buildVerificationReport({
   commit: options.commit ?? process.env.GITHUB_SHA ?? null
 });
 await mkdir(dirname(outputPath), { recursive: true });
+if (report.sources.playwright) {
+  const dashboardRoot = dirname(outputPath);
+  const browserArtifacts = resolve(dirname(resolve(webPath)), "review-artifacts");
+  for (const folder of ["screenshots", "dom", "accessibility"]) {
+    try {
+      await cp(resolve(browserArtifacts, folder), resolve(dashboardRoot, folder), { recursive: true, force: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  const dashboardReview = (await readJson(webPath)) ?? {};
+  for (const screenshot of dashboardReview.screenshots ?? []) {
+    if (typeof screenshot.file === "string" && screenshot.file.startsWith("review-artifacts/")) {
+      screenshot.file = screenshot.file.slice("review-artifacts/".length);
+    }
+  }
+  await writeFile(resolve(dashboardRoot, "review.json"), JSON.stringify(dashboardReview, null, 2) + "\n");
+}
 await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n");
 process.stdout.write("Verification quality gate: " + report.status + " (" + report.qualityGate.failedChecks + "/" + report.qualityGate.totalChecks + " failed)\n");
 if (report.status !== "passed") process.exitCode = 1;
