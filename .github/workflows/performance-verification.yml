@@ -58,6 +58,9 @@ jobs:
 
   k6:
     name: k6 API smoke-load budget
+    defaults:
+      run:
+        working-directory: templates/api-fastify
     runs-on: ubuntu-24.04
     services:
       postgres:
