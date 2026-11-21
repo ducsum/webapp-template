@@ -83,6 +83,7 @@ export async function runAgentTask(options: AgentOptions): Promise<AgentResult> 
           const command = String(args.command ?? ""); const commandArgs = Array.isArray(args.args) ? args.args.map(String) : [];
           if (!allowlist.has(command)) throw new Error("Executable is not allowlisted: " + command);
           if (["sudo", "shutdown", "reboot"].includes(command) || (command === "git" && commandArgs.some((arg) => ["push", "reset", "clean"].includes(arg))) || (command === "pnpm" && commandArgs[0] === "publish")) throw new Error("Potentially destructive command blocked.");
+          const fullCommand = [command, ...commandArgs].join(" ");
           if (/(^|\s)(sudo|shutdown|reboot)(\s|$)|(^|\s)git\s+(push|reset|clean)(\s|$)|(^|\s)pnpm\s+publish(\s|$)|(^|\s)rm\s+-rf(\s|$)/i.test(fullCommand)) throw new Error("Potentially destructive command blocked.");
           result = await run(command, commandArgs, workspace);
         } else throw new Error("Unknown tool: " + call.function.name);
