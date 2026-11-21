@@ -4,11 +4,12 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { scaffoldProduct, shouldCopyTemplateEntry } from "./scaffold.js";
+import { createProductApproval } from "./approval.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const temporaryDirectories: string[] = [];
 
-async function createOutput() {
+async function approvedInputs(manifestPath: string, directory: string) {\n  const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as { product: { name: string } };\n  const specificationPath = join(directory, "product-spec.json");\n  const implementationPlanPath = join(directory, "implementation-plan.json");\n  const approvalPath = join(directory, "approval.json");\n  await writeFile(specificationPath, JSON.stringify({ productName: manifest.product.name }));\n  await writeFile(implementationPlanPath, JSON.stringify({ productName: manifest.product.name }));\n  await createProductApproval({ specificationPath, manifestPath, implementationPlanPath, approvalPath, approvedBy: "CI test reviewer", decision: "approved" });\n  return { specificationPath, implementationPlanPath, approvalPath };\n}\n\nasync function createOutput() {
   const directory = await mkdtemp(join(tmpdir(), "product-factory-"));
   temporaryDirectories.push(directory);
   return join(directory, "generated-product");
@@ -54,7 +55,7 @@ describe("product scaffolder", () => {
     const manifestPath = join(directory, "product.json");
     await writeFile(manifestPath, JSON.stringify(manifest));
     const outputPath = join(directory, "generated-product");
-    const result = await scaffoldProduct({ manifestPath, outputPath });
+    const approval = await approvedInputs(manifestPath, directory);\n    const result = await scaffoldProduct({ manifestPath, outputPath, ...approval });
     expect(result.modules.map((module) => module.id)).toEqual(["audit-log", "auth", "file", "notification", "rbac"]);
     await expect(stat(join(outputPath, "packages/modules/auth/index.ts"))).resolves.toBeDefined();
     const provenance = JSON.parse(await readFile(join(outputPath, "FACTORY-PROVENANCE.json"), "utf8")) as { modules: Array<{ id: string }>; manifestSha256: string; generatorVersion: string };
@@ -78,7 +79,7 @@ describe("product scaffolder", () => {
     await writeFile(manifestPath, JSON.stringify(manifest));
     const outputPath = join(directory, "generated-product");
 
-    const result = await scaffoldProduct({ manifestPath, outputPath });
+    const approval = await approvedInputs(manifestPath, directory);\n    const result = await scaffoldProduct({ manifestPath, outputPath, ...approval });
     expect(result.applications).toEqual(["apps/web", "apps/mobile", "apps/api"]);
     await expect(stat(join(outputPath, "apps/mobile/app/_layout.tsx"))).resolves.toBeDefined();
     await expect(stat(join(outputPath, "apps/api/src/server.ts"))).resolves.toBeDefined();
