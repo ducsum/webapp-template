@@ -7,7 +7,8 @@
     "plan": "tsx src/cli.ts plan",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "clarify": "tsx src/cli.ts clarify"
+    "clarify": "tsx src/cli.ts clarify",
+    "tasks": "tsx src/cli.ts tasks"
   },
   "dependencies": {
     "@template/manifest-validator": "workspace:*",
