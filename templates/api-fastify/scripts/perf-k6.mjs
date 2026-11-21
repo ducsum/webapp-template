@@ -6,7 +6,7 @@ const root = process.cwd();
 const outputDir = resolve(root, "test-results/performance/k6");
 await mkdir(outputDir, { recursive: true });
 const command = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const api = spawn(command, ["start"], { cwd: root, env: process.env, stdio: "ignore" });
+const api = spawn(command, ["start"], { cwd: root, env: { ...process.env, HOST: "127.0.0.1", PORT: "8080" }, stdio: "ignore" });
 try {
   let ready = false;
   for (let i = 0; i < 60; i++) {
