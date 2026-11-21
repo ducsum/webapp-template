@@ -2,10 +2,55 @@ import { validateProductManifest } from "@template/manifest-validator";
 import type { ProductManifest } from "@template/manifest-validator/schema";
 import { resolveTemplate } from "@template/product-factory/registry";
 import { resolveModules } from "@template/module-factory";
-import { productSpecificationSchema, type ProductSpecification } from "./schema.js";
+import { featureMapSchema, productSpecificationSchema, type ProductSpecification } from "./schema.js";
 
 export interface PlanningProvider { generate(request: string): Promise<string> }
-export interface ProductPlan { specification: Omit<ProductSpecification, "manifest">; manifest: ProductManifest }
+export interface ProductPlan { specification: Omit<ProductSpecification, "manifest"> & { featureMap: NonNullable<ProductSpecification["featureMap"]> }; manifest: ProductManifest }
+
+function validateFeatureMap(specification: ProductSpecification): NonNullable<ProductSpecification["featureMap"]> {
+  if (!specification.featureMap) throw new Error("Product Specification must include a Feature Map.");
+  const parsed = featureMapSchema.safeParse(specification.featureMap);
+  if (!parsed.success) throw new Error("Feature Map is invalid: " + parsed.error.issues.map((issue) => issue.path.join(".") + ": " + issue.message).join("; "));
+
+  const featureIds = new Set(specification.features.map((feature) => feature.id));
+  const capabilityIds = new Set<string>();
+  const featureMembership = new Map<string, number>();
+  const dependencies = new Map<string, string[]>();
+  for (const domain of parsed.data.domains) {
+    for (const capability of domain.capabilities) {
+      if (capabilityIds.has(capability.id)) throw new Error("Feature Map contains duplicate capability ID " + capability.id + ".");
+      capabilityIds.add(capability.id);
+      dependencies.set(capability.id, capability.dependsOn);
+      for (const featureId of capability.featureIds) {
+        if (!featureIds.has(featureId)) throw new Error("Feature Map capability " + capability.id + " references unknown feature " + featureId + ".");
+        featureMembership.set(featureId, (featureMembership.get(featureId) ?? 0) + 1);
+      }
+    }
+  }
+  for (const feature of specification.features) {
+    const count = featureMembership.get(feature.id) ?? 0;
+    if (count !== 1) throw new Error("Product feature " + feature.id + " must belong to exactly one Feature Map capability (found " + count + ").");
+  }
+  for (const [capabilityId, refs] of dependencies) {
+    if (new Set(refs).size !== refs.length) throw new Error("Feature Map capability " + capabilityId + " contains duplicate dependencies.");
+    for (const dependency of refs) {
+      if (!capabilityIds.has(dependency)) throw new Error("Feature Map capability " + capabilityId + " depends on unknown capability " + dependency + ".");
+      if (dependency === capabilityId) throw new Error("Feature Map capability " + capabilityId + " cannot depend on itself.");
+    }
+  }
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (id: string) => {
+    if (visiting.has(id)) throw new Error("Feature Map capability dependencies contain a cycle at " + id + ".");
+    if (visited.has(id)) return;
+    visiting.add(id);
+    for (const dependency of dependencies.get(id) ?? []) visit(dependency);
+    visiting.delete(id);
+    visited.add(id);
+  };
+  for (const id of capabilityIds) visit(id);
+  return parsed.data;
+}
 
 export async function createProductPlan(request: string, provider: PlanningProvider): Promise<ProductPlan> {
   const normalized = request.trim();
@@ -19,6 +64,7 @@ export async function createProductPlan(request: string, provider: PlanningProvi
 
   const parsed = productSpecificationSchema.safeParse(decoded);
   if (!parsed.success) throw new Error("Product Specification is invalid: " + parsed.error.issues.map((i) => i.path.join(".") + ": " + i.message).join("; "));
+  const featureMap = validateFeatureMap(parsed.data);
 
   const result = validateProductManifest(parsed.data.manifest);
   if (!result.success) throw new Error("Generated Product Manifest v2 is invalid: " + result.errors.map((i) => i.path + ": " + i.message).join("; "));
@@ -39,5 +85,5 @@ export async function createProductPlan(request: string, provider: PlanningProvi
   }
 
   const { manifest: _manifest, ...specification } = parsed.data;
-  return { specification, manifest };
+  return { specification: { ...specification, featureMap }, manifest };
 }
