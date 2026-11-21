@@ -14,8 +14,13 @@ async function main() {
   if (command !== "create") throw new Error("Unsupported command: " + command);
   const manifestPath = option(args, "--manifest");
   const outputPath = option(args, "--out");
-  if (!manifestPath || !outputPath) throw new Error("Both --manifest and --out are required.");
-  const result = await scaffoldProduct({ manifestPath, outputPath });
+  const specificationPath = option(args, "--spec");
+  const implementationPlanPath = option(args, "--plan");
+  const approvalPath = option(args, "--approval");
+  if (!manifestPath || !outputPath || !specificationPath || !implementationPlanPath || !approvalPath) {
+    throw new Error("--spec, --manifest, --plan, --approval and --out are required. Create an explicit human approval first.");
+  }
+  const result = await scaffoldProduct({ manifestPath, outputPath, specificationPath, implementationPlanPath, approvalPath });
   console.log(JSON.stringify(result, null, 2));
   console.log("\nNext: cd " + result.outputPath + " && pnpm install && pnpm verify");
 }
