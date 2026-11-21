@@ -29,8 +29,11 @@ function fromPlaywright(input: Json | null): NormalizedCheck[] {
   if (!Array.isArray(input.checks) || input.checks.length === 0) {
     checks.push({ id: "playwright.checks", source: "playwright", status: "failed", message: "No browser verification checks were recorded." });
   } else {
-    for (const item of input.checks) {
-      if (!isObject(item)) continue;
+    for (const [index, item] of input.checks.entries()) {
+      if (!isObject(item)) {
+        checks.push({ id: "playwright.invalid-check-" + index, source: "playwright", status: "failed", message: "Malformed Playwright check entry." });
+        continue;
+      }
       checks.push({ id: String(item.name ?? "playwright.unnamed"), source: "playwright", status: checkStatus(item.status), message: item.status === "failed" ? "Browser verification failed." : undefined });
     }
   }
@@ -43,8 +46,11 @@ function fromPerformance(source: "lighthouse" | "k6", input: Json | null): Norma
   if (!Array.isArray(input.checks) || input.checks.length === 0) {
     checks.push({ id: source + ".checks", source, status: "failed", message: "No budget checks were recorded." });
   } else {
-    for (const item of input.checks) {
-      if (!isObject(item)) continue;
+    for (const [index, item] of input.checks.entries()) {
+      if (!isObject(item)) {
+        checks.push({ id: source + ".invalid-check-" + index, source, status: "failed", message: "Malformed " + source + " check entry." });
+        continue;
+      }
       checks.push({
         id: source + "." + String(item.name ?? "unnamed"),
         source,
