@@ -1,20 +1,103 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
+import { stdin, stdout } from "node:process";
+import { createClarificationQuestions, type ClarificationTurn } from "./clarification.js";
 import { OllamaPlanningProvider } from "./ollama.js";
 import { createProductPlan } from "./planner.js";
-function option(args: string[], name: string) { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; }
+
+function option(args: string[], name: string) {
+  const index = args.indexOf(name);
+  return index >= 0 ? args[index + 1] : undefined;
+}
+function maxTurns(args: string[]): number {
+  const value = Number(option(args, "--max-turns") ?? "5");
+  if (!Number.isInteger(value) || value < 1 || value > 8) throw new Error("--max-turns must be an integer between 1 and 8.");
+  return value;
+}
+async function writeArtifacts(outputPath: string, plan: Awaited<ReturnType<typeof createProductPlan>>, history?: ClarificationTurn[]) {
+  const destination = resolve(outputPath);
+  await mkdir(destination, { recursive: false });
+  try {
+    await writeFile(resolve(destination, "product-spec.json"), JSON.stringify({
+      ...plan.specification,
+      generatedAt: new Date().toISOString(),
+      planningModel: process.env.OLLAMA_MODEL ?? "qwen2.5-coder:14b"
+    }, null, 2) + "\n", { flag: "wx" });
+    await writeFile(resolve(destination, "product.json"), JSON.stringify(plan.manifest, null, 2) + "\n", { flag: "wx" });
+    if (history) await writeFile(resolve(destination, "clarification.json"), JSON.stringify({
+      schemaVersion: 1,
+      turns: history,
+      unresolvedQuestions: plan.specification.openQuestions
+    }, null, 2) + "\n", { flag: "wx" });
+  } catch (error) {
+    throw new Error("Could not write planning artifacts to " + destination + ": " + (error instanceof Error ? error.message : String(error)));
+  }
+  console.log(JSON.stringify({
+    status: "validated",
+    outputPath: destination,
+    specification: "product-spec.json",
+    manifest: "product.json",
+    ...(history ? { clarification: "clarification.json", clarificationTurns: history.length } : {}),
+    next: "Review both files, then run pnpm factory:create with the generated product.json. Planning never invokes scaffolding automatically."
+  }, null, 2));
+}
 async function main() {
   const [command, ...args] = process.argv.slice(2);
-  if (!command || command === "--help" || command === "-h") { console.log("AI Product Planning\n\npnpm planning:run -- --request ./brief.md --out ./planning-output\n\nUses local Ollama. Set OLLAMA_HOST and OLLAMA_MODEL to override defaults."); return; }
-  if (command !== "plan") throw new Error("Unsupported command: " + command);
-  const requestPath = option(args, "--request"); const outputPath = option(args, "--out");
+  if (!command || command === "--help" || command === "-h") {
+    console.log("AI Product Planning\n\npnpm planning:run -- plan --request ./brief.md --out ./planning-output\npnpm planning:clarify -- --request ./brief.md --out ./planning-output [--max-turns 5]\n\nUses local Ollama. Set OLLAMA_HOST and OLLAMA_MODEL to override defaults.");
+    return;
+  }
+  if (command !== "plan" && command !== "clarify") throw new Error("Unsupported command: " + command);
+  const requestPath = option(args, "--request");
+  const outputPath = option(args, "--out");
   if (!requestPath || !outputPath) throw new Error("Both --request and --out are required.");
-  const plan = await createProductPlan(await readFile(resolve(requestPath), "utf8"), new OllamaPlanningProvider());
-  const destination = resolve(outputPath); await mkdir(destination, { recursive: false });
+  const request = await readFile(resolve(requestPath), "utf8");
+  const provider = new OllamaPlanningProvider();
+
+  if (command === "plan") {
+    const plan = await createProductPlan(request, provider);
+    await writeArtifacts(outputPath, plan);
+    return;
+  }
+
+  const turns: ClarificationTurn[] = [];
+  const limit = maxTurns(args);
+  const terminal = createInterface({ input: stdin, output: stdout });
   try {
-    await writeFile(resolve(destination, "product-spec.json"), JSON.stringify({ ...plan.specification, generatedAt: new Date().toISOString(), planningModel: process.env.OLLAMA_MODEL ?? "qwen2.5-coder:14b" }, null, 2) + "\n", { flag: "wx" });
-    await writeFile(resolve(destination, "product.json"), JSON.stringify(plan.manifest, null, 2) + "\n", { flag: "wx" });
-  } catch (error) { throw new Error("Could not write planning artifacts to " + destination + ": " + (error instanceof Error ? error.message : String(error))); }
-  console.log(JSON.stringify({ status: "validated", outputPath: destination, specification: "product-spec.json", manifest: "product.json", next: "Review both files, then run pnpm factory:create with the generated product.json. Planning never invokes scaffolding automatically." }, null, 2));
+    for (let turn = 1; turn <= limit; turn += 1) {
+      const questions = await createClarificationQuestions(request, turns, provider);
+      if (questions.length === 0) {
+        console.log("No blocking clarification questions remain.");
+        break;
+      }
+      console.log("\nClarification round " + turn + "/" + limit);
+      for (const item of questions) {
+        console.log("\n" + item.question + "\nWhy it matters: " + item.whyItMatters);
+        const answer = (await terminal.question("Your answer (or type 'skip'): ")).trim();
+        const skipped = !answer || answer.toLowerCase() === "skip";
+        turns.push({
+          turn,
+          questionId: item.id,
+          question: item.question,
+          whyItMatters: item.whyItMatters,
+          answer: skipped ? "" : answer.slice(0, 2000),
+          status: skipped ? "skipped" : "answered"
+        });
+      }
+    }
+  } finally {
+    terminal.close();
+  }
+
+  const answeredTurns = turns.filter((item) => item.status === "answered");
+  const answeredContext = answeredTurns.length
+    ? request + "\n\nUSER CLARIFICATION ANSWERS (authoritative product requirements):\n" + answeredTurns.map((item) => "- " + item.question + "\n  Answer: " + item.answer).join("\n")
+    : request;
+  const plan = await createProductPlan(answeredContext, provider);
+  await writeArtifacts(outputPath, plan, turns);
 }
-main().catch((error: unknown) => { console.error(error instanceof Error ? error.message : error); process.exitCode = 1; });
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});

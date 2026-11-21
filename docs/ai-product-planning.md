@@ -13,6 +13,16 @@ Create a controlled boundary between natural-language intake and deterministic P
 5. **Human review** — review scope, assumptions, open questions, security/visibility and exact template/module selections.
 6. **Scaffolding** — only after review, call the existing Product Factory with `product.json`.
 
+## Interactive clarification
+
+For briefs with material unanswered decisions, run the local multi-turn discovery command:
+
+```bash
+OLLAMA_HOST=http://127.0.0.1:11434 OLLAMA_MODEL=qwen2.5-coder:14b pnpm planning:clarify -- --request ./brief.md --out ./planning-output --max-turns 5
+```
+
+The planner asks up to five blocking questions per round, records user answers, and stops when Ollama returns no blocking questions or the configured turn limit is reached (1–8). Answers are included as explicit requirements when the final specification and manifest are generated. The output also includes `clarification.json` with the question/answer transcript and unresolved questions. Skipped questions are not treated as answers; unresolved decisions remain visible in `product-spec.json`. The output directory must not already exist. This remains a local CLI workflow; no chat UI, database or cloud provider is introduced.
+
 ## Local model
 
 Default endpoint: `http://127.0.0.1:11434/api/chat`; default model: `qwen2.5-coder:14b`. Configure `OLLAMA_HOST` and `OLLAMA_MODEL`. No cloud provider is configured. Briefs are limited to 12,000 characters and Ollama calls time out after three minutes.
@@ -30,4 +40,4 @@ Default endpoint: `http://127.0.0.1:11434/api/chat`; default model: `qwen2.5-cod
 
 ## Deferred
 
-No interactive chat UI, multi-turn clarification loop, cloud provider, database persistence, GitHub repository creation, agent execution, implementation-task generation or autonomous scaffolding.
+No interactive chat UI, cloud provider, database persistence, GitHub repository creation, agent execution, implementation-task generation or autonomous scaffolding.
