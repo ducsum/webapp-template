@@ -45,7 +45,7 @@ async function writeArtifacts(outputPath: string, plan: Awaited<ReturnType<typeo
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === "--help" || command === "-h") {
-    console.log("AI Product Planning\n\npnpm planning:run -- plan --request ./brief.md --out ./planning-output\npnpm planning:run -- clarify --request ./brief.md --out ./planning-output [--max-turns 5]\n\nUses local Ollama. Set OLLAMA_HOST and OLLAMA_MODEL to override defaults.");
+    console.log("AI Product Planning\n\npnpm planning:run -- plan --request ./brief.md --out ./planning-output\npnpm planning:clarify -- --request ./brief.md --out ./planning-output [--max-turns 5]\n\nUses local Ollama. Set OLLAMA_HOST and OLLAMA_MODEL to override defaults.");
     return;
   }
   if (command !== "plan" && command !== "clarify") throw new Error("Unsupported command: " + command);
