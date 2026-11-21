@@ -1,1 +1,19 @@
-{"name":"@template/agent-execution","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/index.ts"},"scripts":{"typecheck":"tsc --noEmit -p tsconfig.json","test":"vitest run","run":"tsx src/cli.ts"},"devDependencies":{"@types/node":"22.19.3","tsx":"4.20.6","typescript":"5.9.3","vitest":"3.2.4"}}
+{
+  "name": "@template/agent-execution",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./execution": "./src/execution.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "run": "tsx src/cli.ts",
+    "execute": "tsx src/execute-cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.3",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}
