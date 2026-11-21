@@ -41,7 +41,7 @@ pnpm --filter @template/manifest-validator validate:examples
 pnpm --filter @template/manifest-validator validate --manifest ./path/to/product.json
 ```
 
-The AI Product Planning Engine turns a natural-language brief into a structured Product Specification, a validated domain/capability Feature Map, and a Product Manifest v2. It uses local Ollama by default. The Feature Map describes product capabilities, not pages or navigation; Sitemap generation is a separate planning artifact. Generate an implementation plan, review the exact planning artifacts, record an explicit approval, then scaffold:
+The AI Product Planning Engine turns a natural-language brief into a structured Product Specification, a validated domain/capability Feature Map, structured User Flows, and a Product Manifest v2. It uses local Ollama by default. The Feature Map describes product capabilities, not pages or navigation; Sitemap generation is a separate planning artifact. Generate an implementation plan, review the exact planning artifacts, record an explicit approval, then scaffold:
 
 ```bash
 pnpm planning:run -- plan --request ./brief.md --out ./planning-output

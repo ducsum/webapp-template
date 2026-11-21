@@ -2,10 +2,10 @@ import { validateProductManifest } from "@template/manifest-validator";
 import type { ProductManifest } from "@template/manifest-validator/schema";
 import { resolveTemplate } from "@template/product-factory/registry";
 import { resolveModules } from "@template/module-factory";
-import { featureMapSchema, productSpecificationSchema, type ProductSpecification } from "./schema.js";
+import { featureMapSchema, productSpecificationSchema, userFlowsSchema, type ProductSpecification, type UserFlows } from "./schema.js";
 
 export interface PlanningProvider { generate(request: string): Promise<string> }
-export interface ProductPlan { specification: Omit<ProductSpecification, "manifest"> & { featureMap: NonNullable<ProductSpecification["featureMap"]> }; manifest: ProductManifest }
+export interface ProductPlan { specification: Omit<ProductSpecification, "manifest"> & { featureMap: NonNullable<ProductSpecification["featureMap"]>; userFlows: UserFlows }; manifest: ProductManifest }
 
 function validateFeatureMap(specification: ProductSpecification): NonNullable<ProductSpecification["featureMap"]> {
   if (!specification.featureMap) throw new Error("Product Specification must include a Feature Map.");
@@ -56,6 +56,48 @@ function validateFeatureMap(specification: ProductSpecification): NonNullable<Pr
   return parsed.data;
 }
 
+
+function validateUserFlows(specification: ProductSpecification): UserFlows {
+  if (!specification.userFlows) throw new Error("Product Specification must include structured User Flows.");
+  const parsed = userFlowsSchema.safeParse(specification.userFlows);
+  if (!parsed.success) throw new Error("User Flows are invalid: " + parsed.error.issues.map((issue) => issue.path.join(".") + ": " + issue.message).join("; "));
+
+  const knownFeatures = new Set(specification.features.map((feature) => feature.id));
+  const coveredFeatures = new Set<string>();
+  const flowIds = new Set<string>();
+  for (const flow of parsed.data.flows) {
+    if (flowIds.has(flow.id)) throw new Error("User Flows contain duplicate flow ID " + flow.id + ".");
+    flowIds.add(flow.id);
+    const branchIds = new Set<string>();
+    const validateSteps = (steps: typeof flow.steps, branch: string) => {
+      for (const step of steps) {
+        if (branchIds.has(step.id)) throw new Error("User Flow " + flow.id + " contains duplicate step ID " + step.id + ".");
+        branchIds.add(step.id);
+        if (step.featureIds.length !== new Set(step.featureIds).size) throw new Error("User Flow step " + step.id + " contains duplicate feature references.");
+        for (const featureId of step.featureIds) {
+          if (!knownFeatures.has(featureId)) throw new Error("User Flow " + flow.id + " " + branch + " step " + step.id + " references unknown feature " + featureId + ".");
+          coveredFeatures.add(featureId);
+        }
+      }
+    };
+    validateSteps(flow.steps, "main");
+    for (const alternate of flow.alternateFlows) {
+      if (branchIds.has(alternate.id)) throw new Error("User Flow " + flow.id + " contains duplicate branch ID " + alternate.id + ".");
+      branchIds.add(alternate.id);
+      validateSteps(alternate.steps, "alternate " + alternate.id);
+    }
+    const failureIds = new Set<string>();
+    for (const failure of flow.failurePaths) {
+      if (failureIds.has(failure.id) || branchIds.has(failure.id)) throw new Error("User Flow " + flow.id + " contains duplicate path ID " + failure.id + ".");
+      failureIds.add(failure.id);
+    }
+  }
+  for (const feature of specification.features.filter((item) => item.priority === "must-have")) {
+    if (!coveredFeatures.has(feature.id)) throw new Error("Must-have feature " + feature.id + " is not covered by any User Flow step.");
+  }
+  return parsed.data;
+}
+
 export async function createProductPlan(request: string, provider: PlanningProvider): Promise<ProductPlan> {
   const normalized = request.trim();
   if (normalized.length < 20) throw new Error("Product request must contain at least 20 characters.");
@@ -69,6 +111,7 @@ export async function createProductPlan(request: string, provider: PlanningProvi
   const parsed = productSpecificationSchema.safeParse(decoded);
   if (!parsed.success) throw new Error("Product Specification is invalid: " + parsed.error.issues.map((i) => i.path.join(".") + ": " + i.message).join("; "));
   const featureMap = validateFeatureMap(parsed.data);
+  const userFlows = validateUserFlows(parsed.data);
 
   const result = validateProductManifest(parsed.data.manifest);
   if (!result.success) throw new Error("Generated Product Manifest v2 is invalid: " + result.errors.map((i) => i.path + ": " + i.message).join("; "));
@@ -89,5 +132,5 @@ export async function createProductPlan(request: string, provider: PlanningProvi
   }
 
   const { manifest: _manifest, ...specification } = parsed.data;
-  return { specification: { ...specification, featureMap }, manifest };
+  return { specification: { ...specification, featureMap, userFlows }, manifest };
 }
