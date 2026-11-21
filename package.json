@@ -15,7 +15,8 @@
     "review:start": "pnpm --filter @template/review-dashboard start",
     "verification:build": "pnpm --filter @template/verification-report build",
     "verification:aggregate": "pnpm verification:build && node tooling/verification-report/dist/cli.js",
-    "planning:run": "pnpm --filter @template/product-planning plan"
+    "planning:run": "pnpm --filter @template/product-planning plan",
+    "planning:clarify": "pnpm --filter @template/product-planning clarify"
   },
   "devDependencies": {
     "typescript": "5.9.3",
