@@ -10,11 +10,24 @@ const tools = [
   { type: "function", function: { name: "write_file", description: "Create or replace a text file inside the workspace.", parameters: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"] } } },
   { type: "function", function: { name: "run_command", description: "Run an approved executable with an argument array in the workspace.", parameters: { type: "object", properties: { command: { type: "string" }, args: { type: "array", items: { type: "string" } } }, required: ["command", "args"] } } }
 ];
-function safePath(root: string, input: string): string {
-  const path = resolve(root, input); const rel = relative(root, path);
+async function safePath(root: string, input: string, forWrite = false): Promise<string> {
+  const canonicalRoot = await realpath(root);
+  const path = resolve(canonicalRoot, input);
+  const rel = relative(canonicalRoot, path);
   if (!rel || rel === ".." || rel.startsWith(".." + sep)) throw new Error("Path must stay inside the workspace.");
   if (/(^|[\\/])(\.git|node_modules|\.env(?:\.|$)|\.ssh|\.aws)([\\/]|$)/i.test(rel)) throw new Error("Access to protected paths is blocked.");
-  return path;
+  try {
+    const actual = await realpath(path);
+    const actualRel = relative(canonicalRoot, actual);
+    if (!actualRel || actualRel === ".." || actualRel.startsWith(".." + sep)) throw new Error("Symlink escapes the workspace.");
+    return actual;
+  } catch (error) {
+    if (!forWrite || (error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    const parent = await realpath(dirname(path));
+    const parentRel = relative(canonicalRoot, parent);
+    if (parentRel === ".." || parentRel.startsWith(".." + sep)) throw new Error("Parent directory escapes the workspace.");
+    return resolve(parent, path.slice(path.lastIndexOf(sep) + 1));
+  }
 }
 function run(command: string, args: string[], cwd: string, timeoutMs = 120_000): Promise<string> {
   return new Promise((resolvePromise, reject) => {
