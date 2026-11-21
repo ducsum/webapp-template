@@ -8,7 +8,7 @@ function option(args: string[], name: string) {
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (command === "--help" || command === "-h" || !command) {
-    console.log("Product Factory\n\npnpm --filter @template/product-factory create -- --manifest templates/web-saas/product.example.json --out ../workspace-starter");
+    console.log("Product Factory\n\npnpm factory:approve -- --spec ./planning-output/product-spec.json --manifest ./planning-output/product.json --plan ./planning-output/implementation-plan.json --out ./planning-output/approval.json --approved-by \"Your name\"\npnpm factory:create -- --spec ./planning-output/product-spec.json --manifest ./planning-output/product.json --plan ./planning-output/implementation-plan.json --approval ./planning-output/approval.json --out ../workspace-starter");
     return;
   }
   if (command !== "create") throw new Error("Unsupported command: " + command);
