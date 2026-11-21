@@ -45,7 +45,7 @@ describe("product scaffolder", () => {
     await writeFile(manifestPath, JSON.stringify(manifest));
     const outputPath = join(directory, "generated-product");
     const result = await scaffoldProduct({ manifestPath, outputPath });
-    expect(result.modules.map((module) => module.id)).toEqual(["auth", "audit-log", "file", "notification", "rbac"]);
+    expect(result.modules.map((module) => module.id)).toEqual(["audit-log", "auth", "file", "notification", "rbac"]);
     await expect(stat(join(outputPath, "packages/modules/auth/index.ts"))).resolves.toBeDefined();
     const provenance = JSON.parse(await readFile(join(outputPath, "FACTORY-PROVENANCE.json"), "utf8")) as { modules: Array<{ id: string }> };
     expect(provenance.modules).toHaveLength(5);
