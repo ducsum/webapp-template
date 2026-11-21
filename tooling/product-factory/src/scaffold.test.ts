@@ -38,7 +38,7 @@ describe("product scaffolder", () => {
 
   it("scaffolds selected module contracts and provenance", async () => {
     const manifest = JSON.parse(await readFile(join(repositoryRoot, "templates/web-saas/product.example.json"), "utf8")) as Record<string, unknown>;
-    manifest.modules = ["auth", "rbac", "file", "notification", "audit-log"];
+    manifest.modules = ["auth", "rbac", "file", "notification", "audit-log"].map((id) => ({ id, version: "0.1.0" }));
     const directory = await mkdtemp(join(tmpdir(), "product-factory-modules-"));
     temporaryDirectories.push(directory);
     const manifestPath = join(directory, "product.json");
