@@ -1,0 +1,65 @@
+import { spawn } from "node:child_process";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, relative, resolve, sep } from "node:path";
+type ToolCall = { function: { name: string; arguments: Record<string, unknown> } };
+type OllamaMessage = { role: string; content?: string; tool_calls?: ToolCall[] };
+export interface AgentOptions { taskFile: string; workspace: string; model?: string; ollamaUrl?: string; maxSteps?: number; commandAllowlist?: readonly string[]; onStep?: (step: number, message: string) => void }
+export interface AgentResult { steps: number; summary: string; toolCalls: number }
+const tools = [
+  { type: "function", function: { name: "read_file", description: "Read a text file inside the workspace.", parameters: { type: "object", properties: { path: { type: "string" } }, required: ["path"] } } },
+  { type: "function", function: { name: "write_file", description: "Create or replace a text file inside the workspace.", parameters: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"] } } },
+  { type: "function", function: { name: "run_command", description: "Run an approved executable with an argument array in the workspace.", parameters: { type: "object", properties: { command: { type: "string" }, args: { type: "array", items: { type: "string" } } }, required: ["command", "args"] } } }
+];
+function safePath(root: string, input: string): string {
+  const path = resolve(root, input); const rel = relative(root, path);
+  if (!rel || rel === ".." || rel.startsWith(".." + sep)) throw new Error("Path must stay inside the workspace.");
+  if (/(^|[\\/])(\.git|node_modules|\.env(?:\.|$)|\.ssh|\.aws)([\\/]|$)/i.test(rel)) throw new Error("Access to protected paths is blocked.");
+  return path;
+}
+function run(command: string, args: string[], cwd: string, timeoutMs = 120_000): Promise<string> {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(command, args, { cwd, shell: false, env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", SystemRoot: process.env.SystemRoot ?? "" }, stdio: ["ignore", "pipe", "pipe"] });
+    let output = ""; const collect = (chunk: Buffer) => { output = (output + chunk.toString()).slice(-24_000); };
+    child.stdout.on("data", collect); child.stderr.on("data", collect);
+    const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
+    child.on("error", (error) => { clearTimeout(timer); reject(error); });
+    child.on("close", (code) => { clearTimeout(timer); resolvePromise("exitCode=" + code + "\n" + output); });
+  });
+}
+export async function runAgentTask(options: AgentOptions): Promise<AgentResult> {
+  const workspace = resolve(options.workspace); const task = await readFile(resolve(options.taskFile), "utf8");
+  const baseUrl = (options.ollamaUrl ?? process.env.OLLAMA_HOST ?? "http://127.0.0.1:11434").replace(/\/$/, "");
+  const model = options.model ?? process.env.OLLAMA_MODEL ?? "qwen2.5-coder:14b"; const maxSteps = options.maxSteps ?? 24;
+  const allowlist = new Set(options.commandAllowlist ?? ["pnpm", "node", "git", "python", "python3"]);
+  const messages: OllamaMessage[] = [
+    { role: "system", content: "You are a software engineering agent. Read the task, inspect relevant files, implement the smallest complete solution, run tests and fix failures. Use tools only. Never access secrets, .git or node_modules. Never deploy, publish, push, or run destructive commands. Commands run without a shell and must use an approved executable. Stop and report blockers honestly." },
+    { role: "user", content: "WORKSPACE: " + workspace + "\nTASK:\n" + task + "\nStart by inspecting project instructions and task-relevant files. Finish with a concise summary and verification results." }
+  ];
+  let toolCalls = 0;
+  for (let step = 1; step <= maxSteps; step++) {
+    options.onStep?.(step, "Calling " + model);
+    const response = await fetch(baseUrl + "/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model, messages, tools, stream: false, options: { temperature: 0.1 } }) });
+    if (!response.ok) throw new Error("Ollama API " + response.status + ": " + (await response.text()).slice(0, 2000));
+    const payload = await response.json() as { message?: OllamaMessage }; const message = payload.message;
+    if (!message) throw new Error("Ollama returned no message.");
+    messages.push(message);
+    if (!message.tool_calls?.length) return { steps: step, summary: message.content ?? "Agent finished without a summary.", toolCalls };
+    for (const call of message.tool_calls) {
+      toolCalls++; const args = call.function.arguments; let result: string;
+      try {
+        if (call.function.name === "read_file") {
+          const path = safePath(workspace, String(args.path ?? "")); result = (await readFile(path, "utf8")).slice(0, 30_000);
+        } else if (call.function.name === "write_file") {
+          const path = safePath(workspace, String(args.path ?? "")); await mkdir(dirname(path), { recursive: true }); await writeFile(path, String(args.content ?? ""), "utf8"); result = "Wrote " + relative(workspace, path);
+        } else if (call.function.name === "run_command") {
+          const command = String(args.command ?? ""); const commandArgs = Array.isArray(args.args) ? args.args.map(String) : [];
+          if (!allowlist.has(command)) throw new Error("Executable is not allowlisted: " + command);
+          if (commandArgs.some((arg) => /(^|\s)(rm\s+-rf|sudo|shutdown|reboot|git\s+(push|reset|clean)|pnpm\s+publish)(\s|$)/i.test(arg))) throw new Error("Potentially destructive command blocked.");
+          result = await run(command, commandArgs, workspace);
+        } else throw new Error("Unknown tool: " + call.function.name);
+      } catch (error) { result = "TOOL_ERROR: " + (error instanceof Error ? error.message : String(error)); }
+      messages.push({ role: "tool", content: result });
+    }
+  }
+  throw new Error("Agent reached maxSteps=" + maxSteps + " without completing the task.");
+}
