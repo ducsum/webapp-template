@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { executeImplementationPlan, parseExecutionPlan } from "./execution.js";
+import { executeImplementationPlan, parseExecutionPlan, type PlannedTask } from "./execution.js";
 
 const plan = {
   schemaVersion: 1 as const,
@@ -57,7 +57,7 @@ describe("executeImplementationPlan", () => {
   it("stops on failure and resumes without rerunning completed tasks", async () => {
     const f = await fixture();
     let attempts = 0;
-    const executor = async (task: (typeof plan.tasks)[number]) => {
+    const executor = async (task: PlannedTask) => {
       attempts++;
       if (task.id === "auth-ui" && attempts === 2) throw new Error("simulated failure");
       return success(task.acceptanceCriteria[0]!);
