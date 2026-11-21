@@ -14,6 +14,7 @@ export interface ClarificationTurn {
   question: string;
   whyItMatters: string;
   answer: string;
+  status: "answered" | "skipped";
 }
 export interface ClarificationProvider {
   generateClarification(context: string): Promise<string>;
@@ -46,5 +47,6 @@ export async function createClarificationQuestions(
     if (seen.has(item.id)) throw new Error("Clarification response contains duplicate question IDs.");
     seen.add(item.id);
   }
-  return parsed.data.questions;
+  const previouslyAsked = new Set(history.map((item) => item.questionId));
+  return parsed.data.questions.filter((item) => !previouslyAsked.has(item.id));
 }
