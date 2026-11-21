@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
+  "dependencies": { "@template/manifest-validator": "workspace:*" },
   "devDependencies": {
     "@types/node": "22.19.3",
     "tsx": "4.20.6",

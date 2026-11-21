@@ -1,7 +1,7 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateProductManifest } from "../../manifest-validator/src/validate.js";
+import { validateProductManifest } from "@template/manifest-validator";
 import { resolveTemplate, sharedPackages } from "./registry.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -32,6 +32,7 @@ export async function scaffoldProduct(options: ScaffoldOptions) {
   if (manifest.platforms.mobile.enabled && template.mobileSource) appTargets.push([template.mobileSource, "apps/mobile"]);
   if (hasApi) appTargets.push(["templates/api-fastify", "apps/api"]);
 
+  await mkdir(dirname(outputPath), { recursive: true });
   await mkdir(outputPath, { recursive: false });
   try {
     await mkdir(join(outputPath, "apps"), { recursive: true });
