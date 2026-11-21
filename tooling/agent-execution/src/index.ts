@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 type ToolCall = { function: { name: string; arguments: Record<string, unknown> } };
 type OllamaMessage = { role: string; content?: string; tool_calls?: ToolCall[] };
@@ -16,18 +16,33 @@ async function safePath(root: string, input: string, forWrite = false): Promise<
   const rel = relative(canonicalRoot, path);
   if (!rel || rel === ".." || rel.startsWith(".." + sep)) throw new Error("Path must stay inside the workspace.");
   if (/(^|[\\/])(\.git|node_modules|\.env(?:\.|$)|\.ssh|\.aws)([\\/]|$)/i.test(rel)) throw new Error("Access to protected paths is blocked.");
-  try {
-    const actual = await realpath(path);
-    const actualRel = relative(canonicalRoot, actual);
-    if (!actualRel || actualRel === ".." || actualRel.startsWith(".." + sep)) throw new Error("Symlink escapes the workspace.");
-    return actual;
-  } catch (error) {
-    if (!forWrite || (error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    const parent = await realpath(dirname(path));
-    const parentRel = relative(canonicalRoot, parent);
-    if (parentRel === ".." || parentRel.startsWith(".." + sep)) throw new Error("Parent directory escapes the workspace.");
-    return resolve(parent, path.slice(path.lastIndexOf(sep) + 1));
+  if (forWrite) {
+    const segments = rel.split(sep);
+    const filename = segments.pop();
+    if (!filename) throw new Error("A file name is required.");
+    let parent = canonicalRoot;
+    for (const segment of segments) {
+      const candidate = resolve(parent, segment);
+      try {
+        const info = await lstat(candidate);
+        if (info.isSymbolicLink() || !info.isDirectory()) throw new Error("Workspace path contains a symlink or non-directory.");
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        await mkdir(candidate);
+      }
+      parent = await realpath(candidate);
+      const parentRel = relative(canonicalRoot, parent);
+      if (parentRel === ".." || parentRel.startsWith(".." + sep)) throw new Error("Parent directory escapes the workspace.");
+    }
+    const target = resolve(parent, filename);
+    try { if ((await lstat(target)).isSymbolicLink()) throw new Error("Cannot write through a symlink."); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+    return target;
   }
+  const actual = await realpath(path);
+  const actualRel = relative(canonicalRoot, actual);
+  if (!actualRel || actualRel === ".." || actualRel.startsWith(".." + sep)) throw new Error("Symlink escapes the workspace.");
+  return actual;
 }
 function run(command: string, args: string[], cwd: string, timeoutMs = 120_000): Promise<string> {
   return new Promise((resolvePromise, reject) => {
@@ -67,7 +82,7 @@ export async function runAgentTask(options: AgentOptions): Promise<AgentResult> 
         } else if (call.function.name === "run_command") {
           const command = String(args.command ?? ""); const commandArgs = Array.isArray(args.args) ? args.args.map(String) : [];
           if (!allowlist.has(command)) throw new Error("Executable is not allowlisted: " + command);
-          const fullCommand = command + " " + commandArgs.join(" ");
+          if (["sudo", "shutdown", "reboot"].includes(command) || (command === "git" && commandArgs.some((arg) => ["push", "reset", "clean"].includes(arg))) || (command === "pnpm" && commandArgs[0] === "publish")) throw new Error("Potentially destructive command blocked.");
           if (/(^|\s)(sudo|shutdown|reboot)(\s|$)|(^|\s)git\s+(push|reset|clean)(\s|$)|(^|\s)pnpm\s+publish(\s|$)|(^|\s)rm\s+-rf(\s|$)/i.test(fullCommand)) throw new Error("Potentially destructive command blocked.");
           result = await run(command, commandArgs, workspace);
         } else throw new Error("Unknown tool: " + call.function.name);
