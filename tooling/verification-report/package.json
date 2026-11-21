@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.json --outDir dist --noEmit false",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
