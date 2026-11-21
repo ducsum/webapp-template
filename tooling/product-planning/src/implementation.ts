@@ -79,7 +79,14 @@ export async function createImplementationPlan(
   rawSpecification: unknown,
   provider: ImplementationPlanningProvider
 ): Promise<ImplementationPlan & { executionOrder: string[] }> {
-  const parsedSpec = productSpecificationSchema.safeParse(rawSpecification);
+  // The persisted planner artifact adds provenance metadata; strip only those
+  // documented envelope fields before validating the strict specification contract.
+  let specificationInput = rawSpecification;
+  if (rawSpecification !== null && typeof rawSpecification === "object" && !Array.isArray(rawSpecification)) {
+    const { generatedAt: _generatedAt, planningModel: _planningModel, ...specificationFields } = rawSpecification as Record<string, unknown>;
+    specificationInput = specificationFields;
+  }
+  const parsedSpec = productSpecificationSchema.safeParse(specificationInput);
   if (!parsedSpec.success) throw new Error("Product Specification is invalid: " + parsedSpec.error.issues.map((issue) => issue.path.join(".") + ": " + issue.message).join("; "));
   const specification = parsedSpec.data;
   const prompt = [
