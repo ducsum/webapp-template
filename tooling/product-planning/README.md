@@ -24,3 +24,25 @@ pnpm factory:create -- --manifest ./planning-output/product.json --out ../genera
 ```
 
 Planning never creates application source code, provisions services, writes secrets, creates repositories or invokes scaffolding. Unknown decisions are recorded as assumptions/open questions. The current catalog is authoritative; unsupported product-specific template/module requests are not invented.
+
+## Interactive clarification
+
+For briefs with blocking unanswered decisions, use the multi-turn local discovery flow:
+
+```bash
+OLLAMA_HOST=http://127.0.0.1:11434 OLLAMA_MODEL=qwen2.5-coder:14b pnpm planning:clarify -- --request ./brief.md --out ./planning-output --max-turns 5
+```
+
+The flow asks up to five material questions per round, records answered and skipped questions in `clarification.json`, and then generates the same validated specification and manifest artifacts. The output directory must not already exist.
+
+## Implementation task plan
+
+After reviewing the generated Product Specification, generate an agent-ready implementation plan:
+
+```bash
+OLLAMA_HOST=http://127.0.0.1:11434 OLLAMA_MODEL=qwen2.5-coder:14b pnpm planning:tasks -- --spec ./planning-output/product-spec.json --out ./planning-output/implementation-plan.json
+```
+
+The task planner groups all specified feature IDs into Epics and independently verifiable Tasks. It validates unique IDs, feature coverage, epic membership, dependency references and cycles, then derives a deterministic topological `executionOrder`. Each task carries acceptance criteria, priority and a coarse complexity estimate. Invalid or incomplete model output is rejected. The output file must not already exist.
+
+This command produces a plan only; it does not execute tasks, modify generated application code, or invoke the agent. Human review remains required before handing tasks to Agent Execution.
