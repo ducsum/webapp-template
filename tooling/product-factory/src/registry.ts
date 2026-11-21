@@ -47,7 +47,7 @@ export function validateTemplateCatalog() {
       throw new Error("Duplicate template catalog entry: " + template.id + "@" + template.version);
     }
     ids.add(template.id + "@" + template.version);
-    if (!/^\\d+\\.\\d+\\.\\d+$/.test(template.version)) {
+    if (!/^\d+\.\d+\.\d+$/.test(template.version)) {
       throw new Error("Template catalog versions must be exact: " + template.id);
     }
     if (!template.apiSource || template.sharedPackages.length === 0) {
