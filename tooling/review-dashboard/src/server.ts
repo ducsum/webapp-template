@@ -15,6 +15,7 @@ async function load(){
  const routeItems=routes.map(x=>'<li><b>'+esc(x.path??x)+'</b> <span class="muted">'+esc(x.access??'')+'</span></li>').join('')||'<li>Chưa có dữ liệu</li>';
  const shotItems=shots.map(x=>'<figure><figcaption>'+esc(x.viewport??x.label??'Screenshot')+'</figcaption><img loading="lazy" src="/artifacts/'+encodeURIComponent(x.file??x.path)+'" alt="'+esc(x.label??'Review screenshot')+'"></figure>').join('')||'<p>Chưa có screenshot.</p>';
  app.innerHTML='<section class="grid"><article class="card"><h2>Trạng thái</h2><b>'+esc(d.status??'Chờ review')+'</b><p class="muted">Commit: '+esc(d.commit??'—')+'</p></article><article class="card"><h2>Verification</h2><b>'+checks.filter(x=>x.status==='passed').length+'/'+checks.length+' passed</b><p class="muted">'+errors.length+' lỗi được ghi nhận</p></article></section>'+
+ (verification ? '<section class="card"><h2>Unified Quality Gate</h2><b>'+esc(verification.qualityGate?.status??verification.status)+'</b><p class="muted">'+esc(verification.qualityGate?.failedChecks??0)+' failed / '+esc(verification.qualityGate?.totalChecks??0)+' checks · Commit: '+esc(verification.commit??'—')+'</p><pre>'+esc(JSON.stringify(verification.checks??[],null,2))+'</pre></section>' : '<section class="card"><h2>Unified Quality Gate</h2><p class="muted">Chưa có verification.json. Chạy pnpm verification:aggregate để tổng hợp Playwright, Lighthouse và k6.</p></section>')+
  '<section class="card"><h2>Sitemap ('+routes.length+')</h2><ul class="routes">'+routeItems+'</ul></section>'+
  '<section class="card"><h2>Screenshot desktop / mobile</h2><div class="shots">'+shotItems+'</div></section>'+
  '<section class="grid"><article class="card"><h2>Kiểm thử</h2><pre>'+esc(JSON.stringify(checks,null,2))+'</pre></article><article class="card"><h2>Lỗi / rủi ro</h2><pre>'+esc(JSON.stringify(errors,null,2))+'</pre></article></section>'+
@@ -31,7 +32,12 @@ const server = createServer(async (req,res) => {
   try {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (req.method === "GET" && url.pathname === "/") { res.writeHead(200,{"content-type":"text/html; charset=utf-8"});res.end(html);return; }
-    if (req.method === "GET" && url.pathname === "/api/review") { const data=await readFile(resolve(root,"review.json"));res.writeHead(200,{"content-type":"application/json"});res.end(data);return; }
+    if (req.method === "GET" && url.pathname === "/api/review") {
+      const review = JSON.parse(await readFile(resolve(root,"review.json"),"utf8"));
+      try { review.verification = JSON.parse(await readFile(resolve(root,"verification.json"),"utf8")); }
+      catch(error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+      res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify(review));return;
+    }
     if (req.method === "GET" && url.pathname.startsWith("/artifacts/")) { const name=decodeURIComponent(url.pathname.slice(11));const path=resolve(root,name);if(path!==root&&!path.startsWith(root+sep)){res.writeHead(403);res.end();return;}const data=await readFile(path);res.writeHead(200,{"content-type":mime[extname(path)]??"application/octet-stream","x-content-type-options":"nosniff"});res.end(data);return; }
     if (req.method === "POST" && url.pathname === "/api/decision") { let body="";for await(const chunk of req)body+=chunk.toString();if(body.length>8000){res.writeHead(413);res.end();return;}const value=JSON.parse(body) as {decision?:string;reason?:string;commit?:string|null};if(!["approved","rejected"].includes(value.decision??"")){res.writeHead(400);res.end("Invalid decision");return;}await writeFile(resolve(root,"decision.json"),JSON.stringify({...value,decidedAt:new Date().toISOString()},null,2));res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({ok:true}));return;}
     res.writeHead(404);res.end("Not found");
