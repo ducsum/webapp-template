@@ -81,5 +81,6 @@ describe("product scaffolder", () => {
     expect(result.applications).toEqual(["apps/web", "apps/mobile", "apps/api"]);
     await expect(stat(join(outputPath, "apps/mobile/app/_layout.tsx"))).resolves.toBeDefined();
     await expect(stat(join(outputPath, "apps/api/src/server.ts"))).resolves.toBeDefined();
+    await expect(stat(join(outputPath, "tsconfig.base.json"))).resolves.toBeDefined();
   });
 });
