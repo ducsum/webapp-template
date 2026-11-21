@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 
 test("crawl routes, capture review screenshots and check accessibility", async ({ page }, testInfo) => {
   const runtimeErrors: string[] = [];
@@ -12,12 +12,26 @@ test("crawl routes, capture review screenshots and check accessibility", async (
     if (message.type() === "error") runtimeErrors.push(message.text());
   });
   page.on("requestfailed", (request) => failedRequests.push(request.url()));
+  await page.route("http://localhost:4000/api/v1/tasks**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [] }) })
+  );
 
   await page.goto("/");
   const origin = new URL(page.url()).origin;
   const pending = ["/"];
   const visited = new Set<string>();
   const accessibility: Array<{ route: string; violations: Array<{ id: string; impact: string | null; description: string }> }> = [];
+
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.ok(), "sitemap.xml must be reachable").toBeTruthy();
+  const sitemapXml = await sitemap.text();
+  for (const match of sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)) {
+    const url = new URL(match[1], origin);
+    if (url.origin === origin) {
+      routes.add(url.pathname);
+      pending.push(url.pathname);
+    }
+  }
 
   while (pending.length > 0 && visited.size < 100) {
     const route = pending.shift()!;
@@ -34,11 +48,7 @@ test("crawl routes, capture review screenshots and check accessibility", async (
     const scan = await new AxeBuilder({ page }).analyze();
     accessibility.push({
       route,
-      violations: scan.violations.map((item) => ({
-        id: item.id,
-        impact: item.impact,
-        description: item.description
-      }))
+      violations: scan.violations.map((item) => ({ id: item.id, impact: item.impact, description: item.description }))
     });
 
     const links = await page.locator("a[href]").evaluateAll((items) =>

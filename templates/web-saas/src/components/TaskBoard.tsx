@@ -33,7 +33,19 @@ export function TaskBoard() {
     }
   }, [api]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    void api.list().then((nextTasks) => {
+      if (!active) return;
+      setTasks(nextTasks);
+      setError("");
+    }).catch(() => {
+      if (active) setError("Không kết nối được API. Hãy kiểm tra Fastify và NEXT_PUBLIC_API_BASE_URL.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [api]);
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
