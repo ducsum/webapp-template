@@ -73,7 +73,11 @@ jobs:
       - working-directory: templates/api-fastify
         run: pnpm db:migrate && pnpm perf:k6
       - working-directory: templates/web-saas
-        run: pnpm build && pnpm exec playwright install --with-deps chromium && pnpm perf:lighthouse && pnpm verify
+        run: pnpm build && pnpm exec playwright install --with-deps chromium
+      - name: Configure Chromium for Lighthouse
+        run: echo "CHROME_PATH=$(find ~/.cache/ms-playwright -type f -name chrome | head -n 1)" >> "$GITHUB_ENV"
+      - working-directory: templates/web-saas
+        run: pnpm perf:lighthouse && pnpm verify
       - run: pnpm verification:build
       - name: Build unified verification report and enforce quality gate
         run: |
