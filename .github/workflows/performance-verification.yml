@@ -1,6 +1,7 @@
 name: Performance verification
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "templates/web-saas/**"
@@ -32,42 +33,16 @@ on:
 permissions:
   contents: read
 
-jobs:
-  lighthouse:
-    name: Lighthouse production performance budget
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: templates/web-saas
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.12.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
-      - name: Configure Chromium for Lighthouse
-        run: echo "CHROME_PATH=$(find ~/.cache/ms-playwright -type f -name chrome | head -n 1)" >> "$GITHUB_ENV"
-      - run: pnpm perf:lighthouse
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: lighthouse-performance-report
-          path: templates/web-saas/test-results/performance/lighthouse/
-          if-no-files-found: ignore
-          retention-days: 14
+concurrency:
+  group: performance-verification-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
-  k6:
-    name: k6 API smoke-load budget
-    defaults:
-      run:
-        working-directory: templates/api-fastify
-    runs-on: ubuntu-24.04
+jobs:
+  performance:
+    name: Lighthouse, k6 and browser regression (manual or main)
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    runs-on: ${{ vars.CI_RUNNER_LABELS != '' && fromJSON(vars.CI_RUNNER_LABELS) || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:17-alpine
@@ -95,79 +70,21 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @template/api-fastify db:migrate
-      - run: pnpm --filter @template/api-fastify perf:k6
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: k6-api-load-report
-          path: templates/api-fastify/test-results/performance/k6/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  browser:
-    name: Playwright route and accessibility verification
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: templates/web-saas
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.12.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm verify
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: unified-browser-evidence
-          path: templates/web-saas/test-results/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  quality-gate:
-    name: Unified verification quality gate
-    runs-on: ubuntu-24.04
-    needs: [browser, lighthouse, k6]
-    if: always()
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.12.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: unified-browser-evidence
-          path: verification-inputs/browser
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: lighthouse-performance-report
-          path: verification-inputs/lighthouse
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: k6-api-load-report
-          path: verification-inputs/k6
+      - working-directory: templates/api-fastify
+        run: pnpm db:migrate && pnpm perf:k6
+      - working-directory: templates/web-saas
+        run: pnpm build && pnpm exec playwright install --with-deps chromium
+      - name: Configure Chromium for Lighthouse
+        run: echo "CHROME_PATH=$(find ~/.cache/ms-playwright -type f -name chrome | head -n 1)" >> "$GITHUB_ENV"
+      - working-directory: templates/web-saas
+        run: pnpm perf:lighthouse && pnpm verify
+      - run: pnpm verification:build
       - name: Build unified verification report and enforce quality gate
         run: |
-          pnpm verification:build
           node tooling/verification-report/dist/cli.js \
-            --web verification-inputs/browser/review.json \
-            --lighthouse verification-inputs/lighthouse/summary.json \
-            --k6 verification-inputs/k6/summary.json \
+            --web templates/web-saas/test-results/review.json \
+            --lighthouse templates/web-saas/test-results/performance/lighthouse/summary.json \
+            --k6 templates/api-fastify/test-results/performance/k6/summary.json \
             --out review-artifacts/verification.json
       - uses: actions/upload-artifact@v4
         if: always()
@@ -175,4 +92,4 @@ jobs:
           name: unified-verification-report
           path: review-artifacts/verification.json
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 7

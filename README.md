@@ -71,6 +71,11 @@ webapp-template/
 
 Read `AGENTS.md` and relevant architecture/template docs before changing code. Inspect current files and dependencies. Prefer small, typed, testable changes. Update tests and docs with behavior changes. Run lint, typecheck, tests and production builds for affected apps; report actual commands and failures.
 
+
+## CI and cost policy
+
+Pull requests run the required correctness suite. Expensive Lighthouse and k6 performance checks run on `main` or by manual dispatch, not on every PR. See [CI Cost, Runner and Quality Gate Policy](docs/ci-cost-and-runner-policy.md). GitHub-hosted runners remain the default until an isolated self-hosted runner is provisioned and configured explicitly.
+
 ## Current status
 
 The repository now has a working local planning-to-scaffolding path and CI acceptance coverage for generated Web, Mobile (Expo + Fastify), and Web + Mobile products. CI verifies frozen-lockfile installation and the generated products' profile-specific checks. The Web/API pipelines also include browser/accessibility, Lighthouse and k6 verification.

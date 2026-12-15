@@ -3,48 +3,50 @@ name: Starter validation
 on:
   pull_request:
     paths:
-      - "templates/web-saas/**"
-      - "templates/expo-mobile/**"
-      - "templates/api-fastify/**"
+      - "templates/**"
       - "packages/**"
       - "modules/**"
       - "tooling/**"
       - "verification/**"
-      - "docs/**"
+      - "pnpm-lock.yaml"
       - "package.json"
       - "pnpm-workspace.yaml"
       - "tsconfig.base.json"
       - ".github/workflows/starter-validation.yml"
   push:
-    branches:
-      - main
-      - feat/web-expo-starter-foundations
-      - feat/product-manifest-validator
-      - feat/ai-first-product-factory
+    branches: [main]
     paths:
-      - "templates/web-saas/**"
-      - "templates/expo-mobile/**"
-      - "templates/api-fastify/**"
+      - "templates/**"
       - "packages/**"
       - "modules/**"
       - "tooling/**"
       - "verification/**"
-      - "docs/**"
+      - "pnpm-lock.yaml"
       - "package.json"
       - "pnpm-workspace.yaml"
       - "tsconfig.base.json"
       - ".github/workflows/starter-validation.yml"
+  workflow_dispatch:
 
+# Trust boundary: do not run PR code on a privileged persistent runner.
+# Use GitHub-hosted runners by default. A self-hosted label can be selected
+# only for a dedicated, ephemeral, unprivileged runner with no production access.
 permissions:
   contents: read
 
+concurrency:
+  group: starter-validation-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  NODE_OPTIONS: "--max-old-space-size=4096"
+
 jobs:
-  web:
-    name: Validate Next.js starter
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: templates/web-saas
+  tooling:
+    name: Tooling, planner and factory tests
+    runs-on: ${{ vars.CI_RUNNER_LABELS != '' && fromJSON(vars.CI_RUNNER_LABELS) || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -53,23 +55,50 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/cache@v4
-        with:
-          path: ~/.local/share/pnpm/store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm build
+      - run: pnpm typecheck:tooling
+      - run: pnpm test:tooling
+      - run: pnpm --filter @template/manifest-validator validate:examples
+
+  shared:
+    name: Shared package checks
+    runs-on: ${{ vars.CI_RUNNER_LABELS != '' && fromJSON(vars.CI_RUNNER_LABELS) || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck:shared
+      - run: pnpm test:shared
+
+  web:
+    name: Next.js lint, typecheck and build
+    runs-on: ${{ vars.CI_RUNNER_LABELS != '' && fromJSON(vars.CI_RUNNER_LABELS) || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.12.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - working-directory: templates/web-saas
+        run: pnpm lint && pnpm typecheck && pnpm build
 
   web-e2e:
-    name: Browser, visual and accessibility verification
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: templates/web-saas
+    name: Browser and accessibility verification
+    runs-on: ${{ vars.CI_RUNNER_LABELS != '' && fromJSON(vars.CI_RUNNER_LABELS) || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -78,15 +107,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/cache@v4
-        with:
-          path: ~/.local/share/pnpm/store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm verify
+      - run: pnpm --filter @template/web-saas exec playwright install --with-deps chromium
+      - working-directory: templates/web-saas
+        run: pnpm verify
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -95,14 +120,12 @@ jobs:
             templates/web-saas/test-results/
             templates/web-saas/playwright-report/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 7
 
   mobile:
-    name: Validate Expo starter
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: templates/expo-mobile
+    name: Expo typecheck and Android export
+    runs-on: ${{ vars.CI_RUNNER_LABELS != '' && fromJSON(vars.CI_RUNNER_LABELS) || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -111,40 +134,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/cache@v4
-        with:
-          path: ~/.local/share/pnpm/store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm exec expo export --platform android
-
-  shared:
-    name: Validate shared packages
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.12.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/cache@v4
-        with:
-          path: ~/.local/share/pnpm/store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck:shared
-      - run: pnpm test:shared
+      - working-directory: templates/expo-mobile
+        run: pnpm typecheck && pnpm exec expo export --platform android
 
   api:
-    name: Validate Fastify API and PostgreSQL
-    runs-on: ubuntu-24.04
+    name: Fastify and PostgreSQL checks
+    runs-on: ${{ vars.CI_RUNNER_LABELS != '' && fromJSON(vars.CI_RUNNER_LABELS) || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
@@ -170,57 +168,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/cache@v4
-        with:
-          path: ~/.local/share/pnpm/store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @template/api-fastify db:migrate
       - run: pnpm --filter @template/api-fastify typecheck
       - run: pnpm --filter @template/api-fastify test
       - run: pnpm --filter @template/api-fastify build
 
-  tooling:
-    name: Validate manifest, factory, agent and review tooling
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.12.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/cache@v4
-        with:
-          path: ~/.local/share/pnpm/store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @template/manifest-validator typecheck
-      - run: pnpm --filter @template/manifest-validator test
-      - run: pnpm --filter @template/manifest-validator validate:examples
-      - run: pnpm --filter @template/module-factory typecheck
-      - run: pnpm --filter @template/module-factory test
-      - run: pnpm --filter @template/product-factory typecheck
-      - run: pnpm --filter @template/product-planning typecheck
-      - run: pnpm --filter @template/product-factory test
-      - run: pnpm --filter @template/product-planning test
-      - run: pnpm --filter @template/agent-orchestrator typecheck
-      - run: pnpm --filter @template/agent-orchestrator test
-      - run: pnpm --filter @template/agent-execution typecheck
-      - run: pnpm --filter @template/agent-execution test
-      - run: pnpm --filter @template/review-dashboard typecheck
-      - run: pnpm --filter @template/verification-report typecheck
-      - run: pnpm --filter @template/verification-report test
-
   generated-products:
-    name: Generate and verify standalone products
-    runs-on: ubuntu-24.04
+    name: Generated product acceptance
+    runs-on: ${{ vars.CI_RUNNER_LABELS != '' && fromJSON(vars.CI_RUNNER_LABELS) || fromJSON('["ubuntu-24.04"]') }}
     needs: [tooling]
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17-alpine
@@ -246,12 +205,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/cache@v4
-        with:
-          path: ~/.local/share/pnpm/store
-          key: ${{ runner.os }}-pnpm-generated-${{ hashFiles('**/package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @template/web-saas exec playwright install --with-deps chromium
       - run: node tooling/product-factory/scripts/verify-generated-products.mjs
@@ -263,4 +217,25 @@ jobs:
           name: generated-product-acceptance
           path: ${{ runner.temp }}/generated-product-acceptance/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7
+
+  required-quality-gate:
+    name: Required starter quality gate
+    if: always()
+    needs: [tooling, shared, web, web-e2e, mobile, api, generated-products]
+    runs-on: ${{ vars.CI_RUNNER_LABELS != '' && fromJSON(vars.CI_RUNNER_LABELS) || fromJSON('["ubuntu-24.04"]') }}
+    timeout-minutes: 5
+    steps:
+      - name: Enforce all required jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node -e '
+            const jobs = JSON.parse(process.env.RESULTS);
+            const failed = Object.entries(jobs).filter(([, value]) => value.result !== "success");
+            if (failed.length) {
+              console.error("Required CI jobs did not pass:", failed.map(([name, value]) => name + "=" + value.result).join(", "));
+              process.exit(1);
+            }
+            console.log("All required starter validation jobs passed.");
+          '
