@@ -15,7 +15,7 @@ Keep pull-request feedback reliable while avoiding duplicate work and uncontroll
 
 ## Runner selection
 
-By default, use GitHub-hosted `ubuntu-24.04`. A repository variable named `CI_RUNNER_LABELS` may select a dedicated runner label array, for example `["self-hosted","linux","x64","webapp-ci"]`.
+By default, use GitHub-hosted `ubuntu-24.04`. A repository variable named `CI_RUNNER_LABELS` may select a dedicated runner label array, for example `["self-hosted","linux","x64","webapp-ci"]`. Configure `CI_RUNNER_LABELS` only after validating the runner through a manual workflow run; never use it for untrusted PRs unless the runner is ephemeral and isolated.
 
 Do not put credentials, production data, privileged deployment keys or long-lived service tokens on a runner that executes pull-request code. Self-hosted runners for PRs must be dedicated, ephemeral/reprovisioned, least-privileged and isolated from production networks. Do not use a shared personal workstation or production NAS/host as a PR runner.
 
